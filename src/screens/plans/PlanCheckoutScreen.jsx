@@ -22,6 +22,11 @@ import {formatMoney, formatDate, capitalize} from '../../utils/format';
 import {openInBrowser} from '../../utils/openWebsite';
 import {spacing} from '../../theme/spacing';
 import {QUOTE_ACTION_TEXT} from './planLogic';
+import {PROFILE_SCREENS} from '../profile/profileScreens';
+import {
+  isPhoneAuthAvailable,
+  isTestVerificationAllowed,
+} from '../../services/phoneAuth';
 
 const ACTION_TITLES = {new: 'New plan', renew: 'Renewal', upgrade: 'Upgrade'};
 
@@ -33,6 +38,7 @@ export default function PlanCheckoutScreen({route, navigation}) {
 
   const quote = quoteQuery.data;
   const mobileVerified = completion.data?.mobile_verified;
+  const canVerifyInApp = isPhoneAuthAvailable() || isTestVerificationAllowed();
 
   const onPay = async () => {
     try {
@@ -98,7 +104,14 @@ export default function PlanCheckoutScreen({route, navigation}) {
       {mobileVerified === false && (
         <Banner
           title="Mobile number not verified"
-          text="The website will ask you to verify your mobile number before you pay."
+          text="A verified mobile is needed to pay. Verify it now, or the website will ask you before you pay."
+          actionTitle={canVerifyInApp ? 'Verify mobile' : undefined}
+          onAction={() =>
+            navigation.navigate('Profile', {
+              screen: PROFILE_SCREENS.VERIFY_MOBILE,
+              params: {returnTo: 'checkout'},
+            })
+          }
         />
       )}
 

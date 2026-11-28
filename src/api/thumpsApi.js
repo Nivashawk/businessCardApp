@@ -142,8 +142,34 @@ export const thumpsApi = createApi({
       transformResponse: ({data}) => data,
       providesTags: ['Profile'],
     }),
+    // {id_token} from Firebase, or {test_code, mobile} on test databases
+    verifyMobile: build.mutation({
+      query: params => ({path: ENDPOINTS.PROFILE_MOBILE_VERIFY, params}),
+      transformResponse: ({data, message}) => ({completion: data, message}),
+      onQueryStarted: (arg, api) => storeCompletion(api),
+    }),
+    // {image: base64} or {remove: true}
+    updateProfilePhoto: build.mutation({
+      query: params => ({path: ENDPOINTS.PROFILE_PHOTO, params}),
+      transformResponse: ({data, message}) => ({completion: data, message}),
+      onQueryStarted: (arg, api) => storeCompletion(api),
+    }),
   }),
 });
+
+// Both profile routes answer with the new completion object: keep it.
+async function storeCompletion({dispatch, queryFulfilled}) {
+  try {
+    const {data} = await queryFulfilled;
+    if (data?.completion) {
+      dispatch(
+        thumpsApi.util.upsertQueryData('getProfileCompletion', undefined, data.completion),
+      );
+    }
+  } catch (e) {
+    // the screen shows the error
+  }
+}
 
 export const {
   useGetPlansQuery,
@@ -158,6 +184,8 @@ export const {
   useGetInvoicesQuery,
   useGetInvoicePdfMutation,
   useGetProfileCompletionQuery,
+  useVerifyMobileMutation,
+  useUpdateProfilePhotoMutation,
 } = thumpsApi;
 
 export {PAGE_SIZE};

@@ -27,6 +27,7 @@ import {useFocusEffect} from '@react-navigation/native';
 import LinearGradient from 'react-native-linear-gradient';
 import logger from '../utils/logger';
 import BetaTag from '../components/BetaTag';
+import ProfileCompletionCard from '../components/account/ProfileCompletionCard';
 
 const {width, height} = Dimensions.get('window');
 
@@ -238,6 +239,11 @@ const Home = () => {
           <CardStack cardData={homeData} />
         </GestureHandlerRootView>
       </View>
+
+      <ProfileCompletionCard
+        partner={homeData?.partner}
+        onPress={() => navigation.navigate('Profile')}
+      />
 
       {/* AI Scanner Hero Section */}
       <View style={styles.contentSection}>
