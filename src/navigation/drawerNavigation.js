@@ -19,6 +19,8 @@ import {createDrawerNavigator} from '@react-navigation/drawer';
 import {useSelector, useDispatch} from 'react-redux';
 import logo from '../../assets/logo.png';
 import BottomTabNavigator from './bottomTabNavigation';
+import AccountStack from './accountStack';
+import {ACCOUNT, ACCOUNT_SCREENS} from './navigationRef';
 import {colors} from '../theme/colors';
 import {sentOTP} from '../redux/slices/auth/sendOTPSlices';
 import {Deactivate} from '../redux/slices/auth/accountDeactivateSlices';
@@ -768,6 +770,28 @@ function CustomDrawerContent(props) {
             <View style={styles.divider} />
 
             <DrawerItem
+              label="My plan"
+              onPress={() =>
+                navigation.navigate(ACCOUNT, {screen: ACCOUNT_SCREENS.PLANS})
+              }
+              labelStyle={styles.drawerLabel}
+              style={styles.drawerItem}
+            />
+
+            <View style={styles.divider} />
+
+            <DrawerItem
+              label="Orders & invoices"
+              onPress={() =>
+                navigation.navigate(ACCOUNT, {screen: ACCOUNT_SCREENS.ORDERS})
+              }
+              labelStyle={styles.drawerLabel}
+              style={styles.drawerItem}
+            />
+
+            <View style={styles.divider} />
+
+            <DrawerItem
               label="Settings"
               onPress={() => handleNavigation('Settings')}
               labelStyle={styles.drawerLabel}
@@ -824,6 +848,14 @@ export default function DrawerNavigation() {
       <Drawer.Screen
         name="Profile"
         component={ProfileScreen}
+        options={{
+          drawerItemStyle: {height: 0, overflow: 'hidden'},
+        }}
+      />
+
+      <Drawer.Screen
+        name={ACCOUNT}
+        component={AccountStack}
         options={{
           drawerItemStyle: {height: 0, overflow: 'hidden'},
         }}

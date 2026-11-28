@@ -1,4 +1,4 @@
-import React, {useEffect, useRef, useState, useCallback} from 'react';
+import React, {useEffect, useState, useCallback} from 'react';
 import {NavigationContainer} from '@react-navigation/native';
 import {useSelector} from 'react-redux';
 import {ActivityIndicator, View, Image, Text, StyleSheet, Linking} from 'react-native';
@@ -9,12 +9,12 @@ import DrawerNavigation from './drawerNavigation';
 import {parseDeepLink, LINK_TYPES} from './deepLinks';
 import {rpc} from '../api/apiClient';
 import {ENDPOINTS} from '../api/endpoints';
+import {navigationRef, ACCOUNT, ACCOUNT_SCREENS} from './navigationRef';
 import logo from '../../assets/logo.png';
 
 // All links are handled here (one place) instead of React Navigation's
 // `linking` config, so a link is never processed twice.
 export default function RootNavigator() {
-  const navigationRef = useRef();
   const [readyTree, setReadyTree] = useState(null); // 'app' | 'auth'
   const [pendingLink, setPendingLink] = useState(null);
 
@@ -59,17 +59,12 @@ export default function RootNavigator() {
       }
 
       case LINK_TYPES.PAYMENT_RESULT:
-        // TODO(M1): open the Payment Result screen (re-reads order + plan).
-        if (params.status) {
-          Toast.show({
-            type: params.status === 'paid' ? 'success' : 'info',
-            text1: 'Payment',
-            text2:
-              params.status === 'paid'
-                ? 'Thank you! We are confirming your order.'
-                : `Payment ${params.status}.`,
-          });
-        }
+        // The screen re-reads the order and the plan; the link status alone
+        // is not trusted (§2.9).
+        nav.navigate(ACCOUNT, {
+          screen: ACCOUNT_SCREENS.PAYMENT_RESULT,
+          params,
+        });
         break;
 
       case LINK_TYPES.PROFILE:

@@ -32,6 +32,7 @@ import getReferralsSlicesReducer  from './slices/referral/getReferralsSlices';
 import inviteSlicesReducer from './slices/referral/inviteSlices';
 
 import getHomeReducer  from './slices/user/homeSlices';
+import {thumpsApi} from '../api/thumpsApi';
 
 const reducers = {
   session: sessionReducer,
@@ -62,7 +63,10 @@ const reducers = {
   invite : inviteSlicesReducer,
   getMyReferrals : getReferralsSlicesReducer,
 
-  homeData : getHomeReducer
+  homeData : getHomeReducer,
+
+  // Version 2 routes (RTK Query cache)
+  [thumpsApi.reducerPath]: thumpsApi.reducer,
 }
 
 const appReducer = combineReducers(reducers);
@@ -73,4 +77,6 @@ const rootReducer = (state, action) =>
 
 export const store = configureStore({
   reducer: rootReducer,
+  middleware: getDefaultMiddleware =>
+    getDefaultMiddleware().concat(thumpsApi.middleware),
 });

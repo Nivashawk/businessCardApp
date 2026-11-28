@@ -4,6 +4,7 @@
 import {createSlice, createAsyncThunk} from '@reduxjs/toolkit';
 import {rpc} from '../../../api/apiClient';
 import {ENDPOINTS} from '../../../api/endpoints';
+import {thumpsApi} from '../../../api/thumpsApi';
 import {
   hasSession,
   getPartnerId,
@@ -35,6 +36,7 @@ export const signOut = createAsyncThunk(
       // ignore: the token is dropped locally below
     }
     await clearTokens();
+    dispatch(thumpsApi.util.resetApiState());
     dispatch({type: RESET_STORE});
     return true;
   },
@@ -45,6 +47,7 @@ export const sessionEnded = createAsyncThunk(
   'session/ended',
   async (_, {dispatch}) => {
     await clearTokens();
+    dispatch(thumpsApi.util.resetApiState());
     dispatch({type: RESET_STORE});
     return true;
   },

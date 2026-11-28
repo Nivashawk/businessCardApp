@@ -7,8 +7,10 @@ import RootNavigator from './navigation/rootNavigation';
 import {colors} from './theme/colors';
 import {bootstrapSession, sessionEnded} from './redux/slices/auth/sessionSlice';
 import {on, SESSION_EVENTS} from './api/sessionEvents';
+import UpgradePrompt from './components/account/UpgradePrompt';
 
 // Restores the login from storage and reacts when the server ends it.
+// Plan refusals are shown by <UpgradePrompt />.
 const SessionGate = () => {
   const dispatch = useDispatch();
 
@@ -24,15 +26,7 @@ const SessionGate = () => {
       });
     });
 
-    const offPlan = on(SESSION_EVENTS.PLAN_REFUSED, ({message}) => {
-      // TODO(M1): replace with the Upgrade sheet linking to the Plans screen.
-      Toast.show({type: 'info', text1: 'Upgrade your plan', text2: message});
-    });
-
-    return () => {
-      offEnded();
-      offPlan();
-    };
+    return offEnded;
   }, [dispatch]);
 
   return null;
@@ -45,6 +39,7 @@ const App = () => {
         style={[styles.safeArea, {backgroundColor: colors.background}]}>
         <SessionGate />
         <RootNavigator />
+        <UpgradePrompt />
         <Toast />
       </SafeAreaView>
     </Provider>
