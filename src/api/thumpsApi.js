@@ -37,7 +37,7 @@ const HISTORY_PAGE_SIZE = 50;
 export const thumpsApi = createApi({
   reducerPath: 'thumpsApi',
   baseQuery: rpcBaseQuery,
-  tagTypes: ['Subscription', 'Orders', 'Invoices', 'Profile', 'Points', 'Withdrawals'],
+  tagTypes: ['Subscription', 'Orders', 'Invoices', 'Profile', 'Points', 'Withdrawals', 'NfcCards', 'Businesses'],
   endpoints: build => ({
     // 2.8 Plans
     getPlans: build.query({
@@ -177,7 +177,53 @@ export const thumpsApi = createApi({
     requestWithdrawal: build.mutation({
       query: params => ({path: ENDPOINTS.POINTS_WITHDRAW, params}),
       transformResponse: ({data, message}) => ({withdrawal: data, message}),
-      invalidatesTags: ['Points', 'Withdrawals'],
+      invalidatesTags: ['Points', 'Withdrawals', 'NfcCards', 'Businesses'],
+    }),
+
+    // 2.11 NFC cards
+    getNfcCards: build.query({
+      query: () => ({path: ENDPOINTS.NFC_CARDS}),
+      transformResponse: ({data}) => ({
+        cards: data?.cards || [],
+        ordered: data?.ordered || [],
+        canBuy: !!data?.can_buy,
+        multiBusiness: !!data?.multi_business,
+        plan: data?.plan || null,
+      }),
+      providesTags: ['NfcCards'],
+    }),
+    // code: the URL read from the chip or QR, the token, or the serial
+    activateNfcCard: build.mutation({
+      query: code => ({path: ENDPOINTS.NFC_ACTIVATE, params: {code}}),
+      transformResponse: ({data, message}) => ({card: data, message}),
+      invalidatesTags: ['NfcCards'],
+    }),
+    setNfcCardBusinesses: build.mutation({
+      query: ({cardId, businessIds}) => ({
+        path: ENDPOINTS.NFC_BUSINESSES(cardId),
+        params: {business_ids: businessIds},
+      }),
+      transformResponse: ({data, message}) => ({card: data, message}),
+      invalidatesTags: ['NfcCards'],
+    }),
+    blockNfcCard: build.mutation({
+      query: ({cardId, reason}) => ({
+        path: ENDPOINTS.NFC_BLOCK(cardId),
+        params: reason ? {reason} : {},
+      }),
+      transformResponse: ({data, message}) => ({card: data, message}),
+      invalidatesTags: ['NfcCards'],
+    }),
+    getNfcCardTaps: build.query({
+      query: cardId => ({path: ENDPOINTS.NFC_TAPS(cardId), params: {limit: 50}}),
+      transformResponse: ({data}) => ({count: data?.count ?? 0, taps: data?.taps || []}),
+    }),
+
+    // 2.4 The user's own active business cards (legacy route, no partner_id)
+    getMyBusinesses: build.query({
+      query: () => ({path: ENDPOINTS.BUSINESS_LIST}),
+      transformResponse: ({data}) => (Array.isArray(data) ? data : []),
+      providesTags: ['Businesses'],
     }),
 
     // {id_token} from Firebase, or {test_code, mobile} on test databases
@@ -228,6 +274,12 @@ export const {
   useGetPointsHistoryQuery,
   useGetWithdrawalsQuery,
   useRequestWithdrawalMutation,
+  useGetNfcCardsQuery,
+  useActivateNfcCardMutation,
+  useSetNfcCardBusinessesMutation,
+  useBlockNfcCardMutation,
+  useGetNfcCardTapsQuery,
+  useGetMyBusinessesQuery,
 } = thumpsApi;
 
 export {PAGE_SIZE};

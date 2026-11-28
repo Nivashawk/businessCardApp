@@ -13,7 +13,10 @@ import EventList from '../screens/event/eventList';
 import GenerateQR from '../screens/scan/generateQR';
 import ReferAndEarn from '../screens/referral';
 import CustomCamera from '../screens/business/steps/customCamera';
-import NFCCardPage from '../screens/nfcCardSection';
+import MyCardsScreen from '../screens/nfc/MyCardsScreen';
+import NfcCardDetailScreen from '../screens/nfc/NfcCardDetailScreen';
+import NfcActivateScreen from '../screens/nfc/NfcActivateScreen';
+import {NFC_SCREENS} from '../screens/nfc/nfcScreens';
 
 import CustomHeader from '../components/customHeader';
 
@@ -77,10 +80,23 @@ export default function HomeStack() {
         component={CustomCamera}
         options={{ headerShown: false}}
       />
-       <Stack.Screen
-        name="NFCCardPage"
-        component={NFCCardPage}
-        options={{ headerShown: false}}
+      <Stack.Screen
+        name={NFC_SCREENS.MY_CARDS}
+        component={MyCardsScreen}
+        initialParams={{ title: 'My NFC cards' }}
+        options={{ header: () => <CustomHeader /> }}
+      />
+      <Stack.Screen
+        name={NFC_SCREENS.DETAIL}
+        component={NfcCardDetailScreen}
+        initialParams={{ title: 'NFC card' }}
+        options={{ header: () => <CustomHeader /> }}
+      />
+      <Stack.Screen
+        name={NFC_SCREENS.ACTIVATE}
+        component={NfcActivateScreen}
+        initialParams={{ title: 'Activate card' }}
+        options={{ header: () => <CustomHeader /> }}
       />
     </Stack.Navigator>
   );

@@ -565,6 +565,20 @@ function CustomDrawerContent(props) {
             <View style={styles.divider} />
 
             <DrawerItem
+              label="My NFC cards"
+              onPress={() =>
+                navigation.navigate('MainTabs', {
+                  screen: 'Home',
+                  params: {screen: 'NFCCardPage', initial: false},
+                })
+              }
+              labelStyle={styles.drawerLabel}
+              style={styles.drawerItem}
+            />
+
+            <View style={styles.divider} />
+
+            <DrawerItem
               label="Orders & invoices"
               onPress={() =>
                 navigation.navigate(ACCOUNT, {screen: ACCOUNT_SCREENS.ORDERS})
