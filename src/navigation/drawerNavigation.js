@@ -551,6 +551,20 @@ function CustomDrawerContent(props) {
             <View style={styles.divider} />
 
             <DrawerItem
+              label="Points & referrals"
+              onPress={() =>
+                navigation.navigate('MainTabs', {
+                  screen: 'Home',
+                  params: {screen: 'Referral', initial: false},
+                })
+              }
+              labelStyle={styles.drawerLabel}
+              style={styles.drawerItem}
+            />
+
+            <View style={styles.divider} />
+
+            <DrawerItem
               label="Orders & invoices"
               onPress={() =>
                 navigation.navigate(ACCOUNT, {screen: ACCOUNT_SCREENS.ORDERS})

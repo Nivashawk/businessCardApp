@@ -1,4 +1,5 @@
-// Plans, checkout, payment result, orders and invoices (Milestone 1).
+// Plans, checkout, payment result, orders and invoices (Milestone 1),
+// points history and withdrawals (Milestone 3).
 import React from 'react';
 import {createNativeStackNavigator} from '@react-navigation/native-stack';
 
@@ -8,6 +9,9 @@ import PlanCheckoutScreen from '../screens/plans/PlanCheckoutScreen';
 import PaymentResultScreen from '../screens/plans/PaymentResultScreen';
 import OrdersScreen from '../screens/orders/OrdersScreen';
 import OrderDetailScreen from '../screens/orders/OrderDetailScreen';
+import PointsHistoryScreen from '../screens/points/PointsHistoryScreen';
+import WithdrawScreen from '../screens/points/WithdrawScreen';
+import WithdrawalsScreen from '../screens/points/WithdrawalsScreen';
 import {ACCOUNT_SCREENS} from './navigationRef';
 
 const Stack = createNativeStackNavigator();
@@ -31,6 +35,9 @@ export default function AccountStack() {
       {screen(ACCOUNT_SCREENS.PAYMENT_RESULT, PaymentResultScreen, 'Payment')}
       {screen(ACCOUNT_SCREENS.ORDERS, OrdersScreen, 'Orders & invoices')}
       {screen(ACCOUNT_SCREENS.ORDER_DETAIL, OrderDetailScreen, 'Order')}
+      {screen(ACCOUNT_SCREENS.POINTS_HISTORY, PointsHistoryScreen, 'Points history')}
+      {screen(ACCOUNT_SCREENS.WITHDRAW, WithdrawScreen, 'Withdraw points')}
+      {screen(ACCOUNT_SCREENS.WITHDRAWALS, WithdrawalsScreen, 'My withdrawals')}
     </Stack.Navigator>
   );
 }

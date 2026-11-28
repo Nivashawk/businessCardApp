@@ -19,6 +19,9 @@ export const ACCOUNT_SCREENS = {
   PAYMENT_RESULT: 'PaymentResult',
   ORDERS: 'Orders',
   ORDER_DETAIL: 'OrderDetail',
+  POINTS_HISTORY: 'PointsHistory',
+  WITHDRAW: 'Withdraw',
+  WITHDRAWALS: 'Withdrawals',
 };
 
 export const navigateToAccount = (screen, params) =>

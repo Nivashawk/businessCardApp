@@ -32,11 +32,12 @@ const rpcBaseQuery = async ({path, params = {}}) => {
 };
 
 const PAGE_SIZE = 20;
+const HISTORY_PAGE_SIZE = 50;
 
 export const thumpsApi = createApi({
   reducerPath: 'thumpsApi',
   baseQuery: rpcBaseQuery,
-  tagTypes: ['Subscription', 'Orders', 'Invoices', 'Profile'],
+  tagTypes: ['Subscription', 'Orders', 'Invoices', 'Profile', 'Points', 'Withdrawals'],
   endpoints: build => ({
     // 2.8 Plans
     getPlans: build.query({
@@ -142,6 +143,43 @@ export const thumpsApi = createApi({
       transformResponse: ({data}) => data,
       providesTags: ['Profile'],
     }),
+    // 2.7 Points
+    getPoints: build.query({
+      query: () => ({path: ENDPOINTS.POINTS}),
+      transformResponse: ({data}) => data,
+      providesTags: ['Points'],
+    }),
+    getPointsHistory: build.query({
+      query: (page = 0) => ({
+        path: ENDPOINTS.POINTS_HISTORY,
+        params: {limit: HISTORY_PAGE_SIZE, offset: page * HISTORY_PAGE_SIZE},
+      }),
+      transformResponse: ({data, raw}) => ({items: data || [], count: raw?.count ?? 0}),
+      serializeQueryArgs: ({endpointName}) => endpointName,
+      // history rows have no id: pages are appended by position
+      merge: (current, incoming, {arg}) => {
+        if (!arg) {
+          return incoming;
+        }
+        current.items.splice(arg * HISTORY_PAGE_SIZE, Infinity, ...incoming.items);
+        current.count = incoming.count;
+      },
+      forceRefetch: ({currentArg, previousArg}) => currentArg !== previousArg,
+      providesTags: ['Points'],
+    }),
+
+    // 2.10 Withdrawals
+    getWithdrawals: build.query({
+      query: () => ({path: ENDPOINTS.POINTS_WITHDRAWALS}),
+      transformResponse: ({data}) => data || [],
+      providesTags: ['Withdrawals'],
+    }),
+    requestWithdrawal: build.mutation({
+      query: params => ({path: ENDPOINTS.POINTS_WITHDRAW, params}),
+      transformResponse: ({data, message}) => ({withdrawal: data, message}),
+      invalidatesTags: ['Points', 'Withdrawals'],
+    }),
+
     // {id_token} from Firebase, or {test_code, mobile} on test databases
     verifyMobile: build.mutation({
       query: params => ({path: ENDPOINTS.PROFILE_MOBILE_VERIFY, params}),
@@ -186,6 +224,10 @@ export const {
   useGetProfileCompletionQuery,
   useVerifyMobileMutation,
   useUpdateProfilePhotoMutation,
+  useGetPointsQuery,
+  useGetPointsHistoryQuery,
+  useGetWithdrawalsQuery,
+  useRequestWithdrawalMutation,
 } = thumpsApi;
 
 export {PAGE_SIZE};
