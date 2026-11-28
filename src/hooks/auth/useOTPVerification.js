@@ -1,17 +1,15 @@
 import {useState, useRef, useCallback, useEffect} from 'react';
 import {useNavigation, useRoute} from '@react-navigation/native';
 import {useDispatch, useSelector} from 'react-redux';
-import {registerUser} from '../../redux/slices/auth/registerSlices';
 import {resetOTPData, sendOTP} from '../../redux/slices/auth/sendOTPSlices';
-import {isOTPVerified} from '../../redux/slices/auth/sendOTPSlices';
-import {loginUser} from '../../redux/slices/auth/loginSlices';
+import {loginUser, NEXT_ACTION} from '../../redux/slices/auth/loginSlices';
 import Toast from 'react-native-toast-message';
 
 export const useOTPVerification = () => {
   const dispatch = useDispatch();
   const navigation = useNavigation();
   const route = useRoute();
-  const {purpose, name, email, phone, referral_code} = route.params;
+  const {purpose, email} = route.params;
   
   // Redux state selectors
   const otpState = useSelector(state => state.OTPData);
@@ -135,136 +133,53 @@ export const useOTPVerification = () => {
     }
 
     const enteredOTP = otp.join('');
-    
+
     try {
       setIsVerifying(true);
-      
-      if (purpose === 'Register') {
-        // For signup flow - directly register user
-        const result = await dispatch(
-          registerUser({
-            name,
-            phone,
-            email,
-            country_code: 'IN',
-            otp: enteredOTP,
-            token: data?.result?.token,
-            referral_code
-          }),
-        ).unwrap();
-        
-        console.log("Register result:", result);
-        
-        if (result?.result?.status === "success") {
-          Toast.show({
-            type: 'success',
-            text1: 'Registration Successful',
-            text2: 'Welcome! Your account has been created.',
-          });
-          
-          // Mark as verified and navigate to home
-          dispatch(isOTPVerified(true));
-          // Navigation will be handled by rootNavigation based on isOTPVerified state
-        }
-        
-      } else if (purpose === 'Login') {
-        // For login flow - verify OTP and check user type
-        const result = await dispatch(
-          loginUser({
-            email, 
-            otp: enteredOTP, 
-            token: data?.result?.token
-          }),
-        ).unwrap();
-        
-        console.log("Login result:", result);
-        
-        if (result?.result?.status === "success") {
-          const userType = result?.result?.type;
-          
-          if (userType === '0') {
-            // User exists in DB - proceed to home
-            Toast.show({
-              type: 'success',
-              text1: 'Login Successful',
-              text2: 'Welcome back!',
-            });
-            
-            dispatch(isOTPVerified(true));
-            // Navigation will be handled by rootNavigation based on isOTPVerified state
-            
-          } else if (userType === '1') {
-            // User doesn't exist - redirect to signup
-            Toast.show({
-              type: 'info',
-              text1: 'Account Not Found',
-              text2: 'Please complete your registration.',
-            });
-            
-            // Navigate to signup with email and OTP token (OTP already verified)
-            navigation.navigate('Signup', { 
-              email: email,
-              otpToken: data?.result?.token
-            });
-          }
-        }
-      } else {
+
+      const {result} = await dispatch(
+        loginUser({email, otp: enteredOTP, token: data?.result?.token}),
+      ).unwrap();
+
+      if (result?.next_action === NEXT_ACTION.LOGIN_SUCCESS) {
         Toast.show({
-          type: 'error',
-          text1: 'Invalid Operation',
-          text2: "Something went wrong. Please restart the app.",
+          type: 'success',
+          text1: 'Login Successful',
+          text2: 'Welcome back!',
+        });
+        // rootNavigation switches to the app when the session is signed in
+      } else if (result?.next_action === NEXT_ACTION.PROCEED_REGISTRATION) {
+        Toast.show({
+          type: 'info',
+          text1: 'Create your account',
+          text2: 'Please complete your registration.',
+        });
+        navigation.navigate('Signup', {
+          email: result.email || email,
+          registrationToken: result.registration_token,
         });
       }
-      
     } catch (error) {
-      console.error('OTP Verification Error:', error);
-      
+      // error is the rejection payload: {message, nextAction}
+      const message = error?.message || 'Invalid OTP. Please try again.';
       Toast.show({
         type: 'error',
-        text1: 'Verification Failed',
-        text2: error.message || 'Invalid OTP. Please try again.',
+        text1:
+          error?.nextAction === NEXT_ACTION.BLOCKED_INACTIVE
+            ? 'Account deactivated'
+            : error?.nextAction === NEXT_ACTION.BLOCKED_DELETED
+            ? 'Account deleted'
+            : 'Verification Failed',
+        text2: message,
       });
-      
-      // Clear OTP inputs on error
       setOtp(Array(6).fill(''));
       inputRefs.current[0]?.focus();
-      
     } finally {
       setIsVerifying(false);
     }
-  }, [
-    dispatch, 
-    navigation, 
-    otp, 
-    data, 
-    name, 
-    purpose, 
-    email, 
-    phone, 
-    referral_code,
-    isLoading
-  ]);
+  }, [dispatch, navigation, otp, data, email, isLoading]);
 
-  // Handle side effects for registration and login errors
-  useEffect(() => {
-    if (registerState?.error) {
-      Toast.show({
-        type: 'error',
-        text1: 'Registration Failed',
-        text2: registerState.error,
-      });
-    }
-  }, [registerState?.error]);
 
-  useEffect(() => {
-    if (loginState?.error) {
-      Toast.show({
-        type: 'error',
-        text1: 'Login Failed',
-        text2: loginState.error,
-      });
-    }
-  }, [loginState?.error]);
 
   return {
     otp,

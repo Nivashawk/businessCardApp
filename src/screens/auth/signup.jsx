@@ -154,11 +154,10 @@ const SignUp = () => {
                 />
 
                 <PhoneNumberInput
-                  label="Phone Number"
+                  label="Mobile Number (optional)"
                   value={phone}
                   onChangeText={setPhone}
-                  placeholder="Enter phone number"
-                  required
+                  placeholder="You can verify it later in your profile"
                   selectedCode={selectedCode}
                   onSelectCode={setSelectedCode}
                   error={phoneError}

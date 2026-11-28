@@ -23,12 +23,9 @@ import {colors} from '../theme/colors';
 import {sentOTP} from '../redux/slices/auth/sendOTPSlices';
 import {Deactivate} from '../redux/slices/auth/accountDeactivateSlices';
 import {Delete} from '../redux/slices/auth/accountDeleteSlices';
-import {isOTPVerified} from '../redux/slices/auth/sendOTPSlices';
+import {signOut, sessionEnded} from '../redux/slices/auth/sessionSlice';
 import {resetOTPData} from '../redux/slices/auth/sendOTPSlices';
-import AsyncStorage from '@react-native-async-storage/async-storage';
 const {width, height} = Dimensions.get('window');
-import {CommonActions} from '@react-navigation/native';
-import RNRestart from 'react-native-restart';
 
 // Get status bar height for proper positioning
 const getStatusBarHeight = () => {
@@ -294,6 +291,8 @@ const SettingsScreen = ({navigation}) => {
   const [deleteEnteredOTP, setDeleteEnteredOTP] = useState('');
   const [otpSent, setOtpSent] = useState(false);
   const [deleteOtpSent, setDeleteOtpSent] = useState(false);
+  // token from /api/send_otp, kept locally: the OTP slice is reset below
+  const [otpToken, setOtpToken] = useState(null);
 
   const handleDeactivateAccount = () => {
     if (!homeData?.partner?.email) {
@@ -314,103 +313,67 @@ const SettingsScreen = ({navigation}) => {
   };
 
   useEffect(() => {
-    dispatch(resetOTPData());
     if (otpResponse?.result?.status === 'success') {
+      setOtpToken(otpResponse.result.token);
+      dispatch(resetOTPData());
       setOtpSent(true);
       setDeleteOtpSent(true);
       Alert.alert(
         'OTP Sent',
         'An OTP has been sent to your registered email address.',
       );
+    } else if (otpResponse?.result?.status === 'error') {
+      Alert.alert('Error', otpResponse.result.message || 'Failed to send OTP.');
+      dispatch(resetOTPData());
     } else if (otpError) {
-      Alert.alert('Error', otpError.message || 'Failed to send OTP.');
+      Alert.alert('Error', otpError.message || otpError || 'Failed to send OTP.');
     }
-  }, [otpResponse, otpError]);
+  }, [otpResponse, otpError, dispatch]);
 
-  useEffect(() => {
-    if (deactivateResponse?.result?.status === 'success') {
-      Alert.alert(
-        'Account Deactivated',
-        'Your account has been successfully deactivated.',
-      );
+  // Both calls end every login on the server; sign out locally only on success.
+  const runAccountAction = async (action, otp, title, successText) => {
+    if (!otp.trim()) {
+      Alert.alert('Error', 'Please enter the OTP.');
+      return;
+    }
+    if (!otpToken) {
+      Alert.alert('Error', 'OTP token not found. Please try sending OTP again.');
+      return;
+    }
+    const outcome = await dispatch(
+      action({email: homeData?.partner?.email, otp: otp.trim(), token: otpToken}),
+    );
+    const result = outcome.payload?.result;
+    if (outcome.type.endsWith('/fulfilled') && result?.status === 'success') {
       setShowDeactivateModal(false);
-    } else if (deactivateError) {
-      Alert.alert(
-        'Error',
-        deactivateError.message || 'Failed to deactivate account.',
-      );
-    }
-  }, [deactivateResponse, deactivateError, navigation]);
-
-  useEffect(() => {
-    if (deleteResponse?.result?.status === 'success') {
-      Alert.alert(
-        'Account Deleted',
-        'Your account has been permanently deleted.',
-      );
       setShowDeleteModal(false);
-    } else if (deleteError) {
-      Alert.alert('Error', deleteError.message || 'Failed to delete account.');
-    }
-  }, [deleteResponse, deleteError, navigation]);
-
-  const confirmDeactivation = async () => {
-    if (!enteredOTP.trim()) {
-      Alert.alert('Error', 'Please enter the OTP.');
-      return;
-    }
-    if (!otpResponse?.result?.token) {
+      Alert.alert(title, result.message || successText);
+      dispatch(sessionEnded());
+    } else {
       Alert.alert(
         'Error',
-        'OTP token not found. Please try sending OTP again.',
+        result?.message ||
+          (typeof outcome.payload === 'string' ? outcome.payload : null) ||
+          'Something went wrong. Please try again.',
       );
-      return;
     }
-    dispatch(
-      Deactivate({
-        email: homeData?.partner?.email,
-        otp: enteredOTP,
-        token: otpResponse?.result?.token,
-      }),
-    );
-    dispatch(isOTPVerified(false));
-    await AsyncStorage.setItem('isLoggedIn', 'false');
-    navigation.dispatch(
-      CommonActions.reset({
-        index: 0,
-        routes: [{name: 'Login'}],
-      }),
-    );
   };
 
-  const confirmDeletion = async () => {
-    if (!deleteEnteredOTP.trim()) {
-      Alert.alert('Error', 'Please enter the OTP.');
-      return;
-    }
-    if (!otpResponse?.result?.token) {
-      Alert.alert(
-        'Error',
-        'OTP token not found. Please try sending OTP again.',
-      );
-      return;
-    }
-    dispatch(
-      Delete({
-        email: homeData?.partner?.email,
-        otp: deleteEnteredOTP,
-        token: otpResponse?.result?.token,
-      }),
+  const confirmDeactivation = () =>
+    runAccountAction(
+      Deactivate,
+      enteredOTP,
+      'Account Deactivated',
+      'Your account has been successfully deactivated.',
     );
-    dispatch(isOTPVerified(false));
-    await AsyncStorage.setItem('isLoggedIn', 'false');
-    navigation.dispatch(
-      CommonActions.reset({
-        index: 0,
-        routes: [{name: 'Login'}],
-      }),
+
+  const confirmDeletion = () =>
+    runAccountAction(
+      Delete,
+      deleteEnteredOTP,
+      'Account Deleted',
+      'Your account has been deleted.',
     );
-  };
 
   return (
     <View style={styles.container}>
@@ -743,34 +706,21 @@ function CustomDrawerContent(props) {
     }
   };
 
-  const handleLogout = async () => {
-    try {
-      console.log('User logout initiated');
-
-      dispatch(isOTPVerified(false));
-      dispatch(resetOTPData());
-
-      await AsyncStorage.setItem('isLoggedIn', 'false');
-      await AsyncStorage.removeItem('userToken');
-      await AsyncStorage.removeItem('userData');
-
-      console.log('Logout data cleared, navigating to login');
-
-      navigation.dispatch(
-        CommonActions.reset({
-          index: 0,
-          routes: [{name: 'Login'}],
-        }),
-      );
-
-      // Reload the app to force RootNavigator to re-check auth state
-      RNRestart.Restart();
-
-      console.log('Navigation dispatch completed');
-    } catch (error) {
-      console.error('Logout error:', error);
-      Alert.alert('Error', 'Failed to logout properly. Please try again.');
-    }
+  const handleLogout = (allDevices = false) => {
+    Alert.alert(
+      allDevices ? 'Log out of all devices' : 'Logout',
+      allDevices
+        ? 'You will be signed out on every phone where you use Thumps.'
+        : 'Do you want to log out?',
+      [
+        {text: 'Cancel', style: 'cancel'},
+        {
+          text: 'Log out',
+          style: 'destructive',
+          onPress: () => dispatch(signOut({allDevices})),
+        },
+      ],
+    );
   };
 
   return (
@@ -833,6 +783,12 @@ function CustomDrawerContent(props) {
               onPress={() => {
                 handleLogout();
               }}
+              labelStyle={[styles.drawerLabel, styles.logoutLabel]}
+              style={styles.drawerItem}
+            />
+            <DrawerItem
+              label="Log out of all devices"
+              onPress={() => handleLogout(true)}
               labelStyle={[styles.drawerLabel, styles.logoutLabel]}
               style={styles.drawerItem}
             />

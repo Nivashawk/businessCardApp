@@ -42,19 +42,11 @@ export const OCR_CONFIG = {
   EMAIL_MIN_LENGTH: 5,
 };
 
-// API endpoints
-export const API_ENDPOINTS = {
-  AUTH: 'web/session/authenticate',
-  HOME: 'api/home',
-  BUSINESS: 'api/business',
-  CONTACTS: 'api/contacts',
-  EVENTS: 'api/events',
-};
+// API endpoints: see src/api/endpoints.js (ENDPOINTS)
+export {ENDPOINTS as API_ENDPOINTS} from '../api/endpoints';
 
 // Storage keys for AsyncStorage
 export const STORAGE_KEYS = {
-  SESSION_ID: 'sessionID',
-  USER_TOKEN: 'userToken',
   USER_DATA: 'userData',
   MANUAL_CONTACTS: '@manual_contacts',
   IS_LOGGED_IN: 'isLoggedIn',
@@ -166,7 +158,6 @@ export default {
   DELAYS,
   IMAGE_CONFIG,
   OCR_CONFIG,
-  API_ENDPOINTS,
   STORAGE_KEYS,
   FILTER_OPTIONS,
   ERROR_MESSAGES,

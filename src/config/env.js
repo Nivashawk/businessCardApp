@@ -1,103 +1,35 @@
-// Environment configuration
-// This file manages environment variables and configurations
+// Environment configuration.
+//
+// Version 2 of the backend identifies the user with a per-user login token
+// (Authorization: Bearer), so the app no longer ships any database name or
+// shared login. Only the server address and timeouts live here.
 
-// Import environment variables from .env file
-// import { API_PASSWORD as ENV_API_PASSWORD, LOGIN_EMAIL as ENV_LOGIN_EMAIL } from '@env';
-
-// Development environment settings
 const development = {
-  API_BASE_URL: 'https://thumps.app/',
-  DB_NAME: 'thumps_dev',
-  LOGIN_EMAIL: 'thumpsbot@yopmail.com',
-  // Password should be set via environment variable
-  API_PASSWORD: 'Welcome@123',
-  DEFAULT_TIMEOUT: 10000,
+  // Test server (OTP returned by /api/send_otp, test code 111111, Razorpay test mode).
+  // Confirm the host with Brite Apps.
+  API_BASE_URL: 'https://test.thumps.app/',
+  DEFAULT_TIMEOUT: 15000,
   ENABLE_CONSOLE_LOGS: true,
+  IS_TEST_SERVER: true,
 };
 
-// Production environment settings
 const production = {
   API_BASE_URL: 'https://thumps.app/',
-  DB_NAME: 'thumps_prod',
-  // LOGIN_EMAIL: ENV_LOGIN_EMAIL || '',
-  // API_PASSWORD: ENV_API_PASSWORD || '',
-  DEFAULT_TIMEOUT: 15000,
+  DEFAULT_TIMEOUT: 20000,
   ENABLE_CONSOLE_LOGS: false,
+  IS_TEST_SERVER: false,
 };
 
-// Test environment settings
-const test = {
-  API_BASE_URL: 'https://test.thumps.app/',
-  DB_NAME: 'thumps_test',
-  LOGIN_EMAIL: 'test@thumps.app',
-  API_PASSWORD: 'Welcome@123',
-  DEFAULT_TIMEOUT: 5000,
-  ENABLE_CONSOLE_LOGS: true,
-};
+const environments = {development, production};
 
-// Get current environment
-const getEnvironment = () => {
-  // For React Native, check __DEV__ flag
-  // __DEV__ is true in development, false in production builds
-  if (__DEV__) {
-    return 'development';
-  }
-  
-  return 'production';
-};
-
-// Environment configurations
-const environments = {
-  development,
-  production,
-  test,
-};
-
-// Get current environment config
-const currentEnv = getEnvironment();
+const currentEnv = __DEV__ ? 'development' : 'production';
 const config = environments[currentEnv];
 
-// Validate required environment variables
-const validateConfig = () => {
-  const requiredVars = ['API_PASSWORD'];
-  const missingVars = [];
-  
-  requiredVars.forEach(varName => {
-    if (!config[varName] || config[varName].trim() === '') {
-      missingVars.push(varName);
-    }
-  });
-  
-  if (missingVars.length > 0) {
-    console.warn(`⚠️  Missing required environment variables: ${missingVars.join(', ')}`);
-    console.warn('⚠️  Please set these variables in your environment or .env file');
-    
-    // In development, show helpful message
-    if (currentEnv === 'development') {
-      console.warn('💡 For development, you can create a .env file with:');
-      missingVars.forEach(varName => {
-        console.warn(`   ${varName}=your_${varName.toLowerCase()}_here`);
-      });
-    }
-  }
-  
-  return missingVars.length === 0;
-};
-
-// Export configuration
 export default {
   ...config,
   ENVIRONMENT: currentEnv,
-  isValid: validateConfig(),
 };
 
-// Named exports for convenience
-export const {
-  API_BASE_URL,
-  DB_NAME,
-  LOGIN_EMAIL,
-  API_PASSWORD,
-  DEFAULT_TIMEOUT,
-  ENABLE_CONSOLE_LOGS,
-  ENVIRONMENT,
-} = config;
+export const {API_BASE_URL, DEFAULT_TIMEOUT, ENABLE_CONSOLE_LOGS, IS_TEST_SERVER} =
+  config;
+export const ENVIRONMENT = currentEnv;
