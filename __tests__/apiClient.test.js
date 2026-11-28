@@ -9,6 +9,10 @@ jest.mock('../src/api/tokenStorage', () => ({
   }),
 }));
 
+jest.mock('../src/api/device', () => ({
+  getFcmToken: jest.fn(async () => ''),
+}));
+
 const {rpc} = require('../src/api/apiClient');
 const {on} = require('../src/api/sessionEvents');
 

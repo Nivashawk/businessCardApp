@@ -37,7 +37,7 @@ const HISTORY_PAGE_SIZE = 50;
 export const thumpsApi = createApi({
   reducerPath: 'thumpsApi',
   baseQuery: rpcBaseQuery,
-  tagTypes: ['Subscription', 'Orders', 'Invoices', 'Profile', 'Points', 'Withdrawals', 'NfcCards', 'Businesses'],
+  tagTypes: ['Subscription', 'Orders', 'Invoices', 'Profile', 'Points', 'Withdrawals', 'NfcCards', 'Businesses', 'Notifications'],
   endpoints: build => ({
     // 2.8 Plans
     getPlans: build.query({
@@ -177,7 +177,7 @@ export const thumpsApi = createApi({
     requestWithdrawal: build.mutation({
       query: params => ({path: ENDPOINTS.POINTS_WITHDRAW, params}),
       transformResponse: ({data, message}) => ({withdrawal: data, message}),
-      invalidatesTags: ['Points', 'Withdrawals', 'NfcCards', 'Businesses'],
+      invalidatesTags: ['Points', 'Withdrawals', 'NfcCards', 'Businesses', 'Notifications'],
     }),
 
     // 2.11 NFC cards
@@ -224,6 +224,73 @@ export const thumpsApi = createApi({
       query: () => ({path: ENDPOINTS.BUSINESS_LIST}),
       transformResponse: ({data}) => (Array.isArray(data) ? data : []),
       providesTags: ['Businesses'],
+    }),
+
+    // 2.13 Notifications
+    getNotifications: build.query({
+      query: (page = 0) => ({
+        path: ENDPOINTS.NOTIFICATIONS,
+        params: {limit: PAGE_SIZE, offset: page * PAGE_SIZE},
+      }),
+      transformResponse: ({data, raw}) => ({
+        items: data || [],
+        count: raw?.count ?? 0,
+        unreadCount: raw?.unread_count ?? 0,
+      }),
+      serializeQueryArgs: ({endpointName}) => endpointName,
+      merge: (current, incoming, {arg}) => {
+        if (!arg) {
+          return incoming;
+        }
+        const seen = new Set(current.items.map(n => n.id));
+        current.items.push(...incoming.items.filter(n => !seen.has(n.id)));
+        current.count = incoming.count;
+        current.unreadCount = incoming.unreadCount;
+      },
+      forceRefetch: ({currentArg, previousArg}) => currentArg !== previousArg,
+      providesTags: ['Notifications'],
+    }),
+    // just the badge number
+    getUnreadCount: build.query({
+      query: () => ({
+        path: ENDPOINTS.NOTIFICATIONS,
+        params: {limit: 1, unread_only: true},
+      }),
+      transformResponse: ({raw}) => raw?.unread_count ?? 0,
+      providesTags: ['Notifications'],
+    }),
+    // {ids: [..]} or {all: true}
+    markNotificationsRead: build.mutation({
+      query: params => ({path: ENDPOINTS.NOTIFICATIONS_READ, params}),
+      transformResponse: ({data}) => data,
+      // show it as read at once; the refetch afterwards brings the truth
+      onQueryStarted: async (params, {dispatch, queryFulfilled}) => {
+        const ids = new Set(params.ids || []);
+        const patches = [
+          dispatch(
+            thumpsApi.util.updateQueryData('getNotifications', 0, draft => {
+              let changed = 0;
+              draft.items.forEach(n => {
+                if (!n.read && (params.all || ids.has(n.id))) {
+                  n.read = true;
+                  changed += 1;
+                }
+              });
+              draft.unreadCount = params.all ? 0 : Math.max(0, draft.unreadCount - changed);
+            }),
+          ),
+        ];
+        try {
+          await queryFulfilled;
+        } catch (e) {
+          patches.forEach(p => p.undo());
+        }
+      },
+      invalidatesTags: ['Notifications'],
+    }),
+    setPushToken: build.mutation({
+      query: fcmToken => ({path: ENDPOINTS.PUSH_TOKEN, params: {fcm_token: fcmToken || ''}}),
+      transformResponse: ({data}) => data,
     }),
 
     // {id_token} from Firebase, or {test_code, mobile} on test databases
@@ -280,6 +347,10 @@ export const {
   useBlockNfcCardMutation,
   useGetNfcCardTapsQuery,
   useGetMyBusinessesQuery,
+  useGetNotificationsQuery,
+  useGetUnreadCountQuery,
+  useMarkNotificationsReadMutation,
+  useSetPushTokenMutation,
 } = thumpsApi;
 
 export {PAGE_SIZE};

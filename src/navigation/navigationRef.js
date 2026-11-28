@@ -22,6 +22,7 @@ export const ACCOUNT_SCREENS = {
   POINTS_HISTORY: 'PointsHistory',
   WITHDRAW: 'Withdraw',
   WITHDRAWALS: 'Withdrawals',
+  NOTIFICATIONS: 'Notifications',
 };
 
 export const navigateToAccount = (screen, params) =>

@@ -9,6 +9,9 @@ import {AppRegistry} from 'react-native';
 // NFC card reading: uncomment once react-native-nfc-manager is installed
 // (steps in src/services/nfcManagerReader.js).
 // import './src/services/nfcManagerReader';
+// Push notifications: uncomment once @react-native-firebase/messaging is
+// installed (steps in src/services/firebaseMessaging.js).
+// import './src/services/firebaseMessaging';
 import App from './src/App';
 import {name as appName} from './app.json';
 

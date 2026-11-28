@@ -11,6 +11,7 @@ import {ENDPOINTS, PUBLIC_ENDPOINTS, TOKEN_ERRORS, PLAN_ERRORS} from './endpoint
 import {ApiError} from './normalize';
 import {getTokens, saveTokens, clearTokens} from './tokenStorage';
 import {emit, SESSION_EVENTS} from './sessionEvents';
+import {getFcmToken} from './device';
 
 const API_BASE_URL = config.API_BASE_URL;
 const DEFAULT_TIMEOUT = config.DEFAULT_TIMEOUT;
@@ -76,9 +77,14 @@ const doRefresh = async () => {
   if (!tokens?.refreshToken) {
     return false;
   }
+  const fcmToken = await getFcmToken();
   const json = await postJson(buildUrl(ENDPOINTS.AUTH_REFRESH), {
     jsonrpc: '2.0',
-    params: {refresh_token: tokens.refreshToken},
+    // the push token rides along so the server's copy stays current (§2.1)
+    params: {
+      refresh_token: tokens.refreshToken,
+      ...(fcmToken ? {fcm_token: fcmToken} : {}),
+    },
   });
   const result = json?.result;
   if (result?.status === 'success' && result.access_token) {

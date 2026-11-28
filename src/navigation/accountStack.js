@@ -12,6 +12,7 @@ import OrderDetailScreen from '../screens/orders/OrderDetailScreen';
 import PointsHistoryScreen from '../screens/points/PointsHistoryScreen';
 import WithdrawScreen from '../screens/points/WithdrawScreen';
 import WithdrawalsScreen from '../screens/points/WithdrawalsScreen';
+import NotificationsScreen from '../screens/notifications/NotificationsScreen';
 import {ACCOUNT_SCREENS} from './navigationRef';
 
 const Stack = createNativeStackNavigator();
@@ -38,6 +39,7 @@ export default function AccountStack() {
       {screen(ACCOUNT_SCREENS.POINTS_HISTORY, PointsHistoryScreen, 'Points history')}
       {screen(ACCOUNT_SCREENS.WITHDRAW, WithdrawScreen, 'Withdraw points')}
       {screen(ACCOUNT_SCREENS.WITHDRAWALS, WithdrawalsScreen, 'My withdrawals')}
+      {screen(ACCOUNT_SCREENS.NOTIFICATIONS, NotificationsScreen, 'Notifications')}
     </Stack.Navigator>
   );
 }

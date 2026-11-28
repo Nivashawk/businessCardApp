@@ -8,6 +8,7 @@ import {colors} from './theme/colors';
 import {bootstrapSession, sessionEnded} from './redux/slices/auth/sessionSlice';
 import {on, SESSION_EVENTS} from './api/sessionEvents';
 import UpgradePrompt from './components/account/UpgradePrompt';
+import PushGate from './components/account/PushGate';
 
 // Restores the login from storage and reacts when the server ends it.
 // Plan refusals are shown by <UpgradePrompt />.
@@ -38,6 +39,7 @@ const App = () => {
       <SafeAreaView
         style={[styles.safeArea, {backgroundColor: colors.background}]}>
         <SessionGate />
+        <PushGate />
         <RootNavigator />
         <UpgradePrompt />
         <Toast />

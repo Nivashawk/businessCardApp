@@ -15,6 +15,7 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import {useNavigation, useRoute} from '@react-navigation/native';
 import LinearGradient from 'react-native-linear-gradient';
 import logo from '../../assets/logo.png';
+import NotificationBell from './account/NotificationBell';
 
 const {width, height} = Dimensions.get('window');
 
@@ -182,7 +183,11 @@ export default function CustomHeader() {
             )}
 
             {/* Right Section - Menu Button */}
-            <View style={styles.rightSection}>
+            <View style={[styles.rightSection, styles.rightRow]}>
+              <NotificationBell
+                size={dimensions.fontSize.icon}
+                style={styles.bell}
+              />
               <TouchableOpacity 
                 onPress={() => navigation.openDrawer()} 
                 style={styles.actionButton}
@@ -287,6 +292,15 @@ const styles = StyleSheet.create({
   rightSection: {
     flex: 1,
     alignItems: 'flex-end',
+  },
+  rightRow: {
+    flexDirection: 'row',
+    justifyContent: 'flex-end',
+    alignItems: 'center',
+  },
+  bell: {
+    padding: 8,
+    marginRight: 6,
   },
   actionButton: {
     borderRadius: 10,

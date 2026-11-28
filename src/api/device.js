@@ -38,6 +38,9 @@ const getDeviceName = () => {
 
 export const setFcmToken = token => AsyncStorage.setItem(FCM_KEY, token || '');
 
+/** The Firebase push token last given to the server ('' = push off). */
+export const getFcmToken = async () => (await AsyncStorage.getItem(FCM_KEY)) || '';
+
 export const getDeviceFields = async () => {
   const fields = {
     device_id: await getDeviceId(),
