@@ -188,7 +188,7 @@ const Home = () => {
   // No longer needed - removed setIsHomeData state
 
   const handlePress = id => {
-    navigation.navigate('UpdateEvents', {id});
+    navigation.navigate('EventDetail', {eventId: id});
   };
 
   // Pull-to-refresh handler

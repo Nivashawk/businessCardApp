@@ -1,4 +1,4 @@
-import React, {useEffect, useState, useCallback} from 'react';
+import React, {useEffect, useState, useCallback, useRef} from 'react';
 import {StyleSheet, Text, View, AppState, TouchableOpacity} from 'react-native'; // Added AppState
 import {
   Camera,
@@ -9,6 +9,11 @@ import {
 import {useNavigation} from '@react-navigation/native';
 import { colors } from '../../theme/colors';
 import BackArrow from '../../../assets/backArrow.svg'
+import Toast from 'react-native-toast-message';
+import {parseDeepLink, LINK_TYPES} from '../../navigation/deepLinks';
+import {rpc} from '../../api/apiClient';
+import {ENDPOINTS} from '../../api/endpoints';
+import {normalizeResult} from '../../api/normalize';
 
 const ScanQR = () => {
   const navigation = useNavigation();
@@ -19,14 +24,46 @@ const ScanQR = () => {
     AppState.currentState === 'active',
   );
 
+  const handledRef = useRef(null); // the same code is reported many times a second
+
+  // An event QR code (https://<host>/e/<token>): join it and open the event.
+  const joinEvent = async params => {
+    try {
+      const result = await rpc(
+        ENDPOINTS.EVENT_JOIN,
+        params.token ? {token: params.token} : {event_id: params.event_id},
+      );
+      const {ok, data, message} = normalizeResult(result);
+      Toast.show({type: ok ? 'success' : 'error', text1: data?.name || 'Event', text2: message});
+      if (ok && data?.event_id) {
+        navigation.navigate('Events', {
+          screen: 'EventDetail',
+          params: {eventId: data.event_id},
+          initial: false,
+        });
+      }
+    } catch (e) {
+      Toast.show({type: 'error', text1: 'Event', text2: e?.message});
+    } finally {
+      setTimeout(() => {
+        handledRef.current = null;
+      }, 3000);
+    }
+  };
+
   const codeScanner = useCodeScanner({
     codeTypes: ['qr', 'ean-13'],
     onCodeScanned: codes => {
       if (codes.length > 0) {
         const qrData = codes[0].value;
 
-        if (qrData) {
-          console.log('Scanned QR Code:', qrData);
+        if (qrData && handledRef.current !== qrData) {
+          const link = parseDeepLink(qrData);
+          if (link.type === LINK_TYPES.EVENT) {
+            handledRef.current = qrData;
+            joinEvent(link.params);
+            return;
+          }
 
           // Navigate to another screen and pass the scanned data
           navigation.navigate("Home", {

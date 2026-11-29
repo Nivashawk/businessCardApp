@@ -114,7 +114,11 @@ export default function NotificationsScreen({navigation}) {
     if (!item.read) {
       markRead({ids: [item.id]});
     }
-    const route = notificationRoute({screen: item.screen, recordId: item.record_id});
+    const route = notificationRoute({
+      screen: item.screen,
+      recordId: item.record_id,
+      kind: item.kind,
+    });
     if (route) {
       navigation.navigate(route.name, route.params);
     }

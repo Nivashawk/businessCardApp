@@ -50,8 +50,13 @@ export default function RootNavigator() {
             text1: result?.status === 'success' ? result.data?.name || 'Event' : 'Event',
             text2: result?.message,
           });
-          // TODO(M6): open the event detail screen with result.data.event_id
-          nav.navigate('MainTabs', {screen: 'Events', params: {screen: 'ListEvents'}});
+          const eventId = result?.data?.event_id || params.event_id;
+          nav.navigate('MainTabs', {
+            screen: 'Events',
+            params: eventId
+              ? {screen: 'EventDetail', params: {eventId}, initial: false}
+              : {screen: 'ListEvents'},
+          });
         } catch (e) {
           Toast.show({type: 'error', text1: 'Event', text2: e.message});
         }

@@ -6,13 +6,10 @@ export const listEvents = createAsyncThunk(
   async (_, thunkAPI) => {
     try {
       console.log('Attempting authentication with fetch-based API client');
-      const state = thunkAPI.getState();
-      const partner_id = state.homeData?.data?.result?.data?.partner?.id
       // Use the getFullResponse method to get access to headers
-      const response = await apiClient.post('api/events/list',{
-        "params": {
-            "partner_id": partner_id
-        }
+      // include_joined: also events the user was invited to or joined (role)
+      const response = await apiClient.post('api/events/list', {
+        params: {include_joined: true},
       });
 
       // Parse the response body

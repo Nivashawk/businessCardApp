@@ -1,5 +1,6 @@
 import React from 'react';
 import {TouchableOpacity, Text, View, StyleSheet, Platform, Dimensions} from 'react-native';
+import {eventTypeLabel} from '../../screens/event/eventLogic';
 import LinearGradient from 'react-native-linear-gradient'; // Import LinearGradient
 import {typography} from '../../theme/typography'; // Assuming these are defined and provide sensible defaults
 
@@ -26,7 +27,7 @@ export const colors = {
 
 const {width} = Dimensions.get('window'); // Only need width for horizontal padding
 
-const EventCard = ({event, onPress, onEdit, onDelete}) => {
+const EventCard = ({event, onPress, onEdit, onDelete, canEdit = true, canDelete = true}) => {
   // Helper function to format date
   const formatDate = (dateString) => {
     const date = new Date(dateString);
@@ -49,17 +50,7 @@ const EventCard = ({event, onPress, onEdit, onDelete}) => {
   };
 
   // Helper function to parse event type
-  const parseEventType = (eventType) => {
-    try {
-      if (typeof eventType === 'string') {
-        const parsed = JSON.parse(eventType.replace(/'/g, '"'));
-        return parsed.label || 'N/A';
-      }
-      return eventType?.label || 'N/A';
-    } catch {
-      return 'N/A';
-    }
-  };
+  const parseEventType = eventType => eventTypeLabel(eventType) || 'N/A';
 
   return (
     <TouchableOpacity
@@ -133,16 +124,25 @@ const EventCard = ({event, onPress, onEdit, onDelete}) => {
         <View style={styles.divider} />
 
         {/* Action Buttons at Bottom */}
-        <View style={styles.actionButtonsContainer}>
-          <TouchableOpacity style={styles.actionButton} onPress={onEdit}>
-            <Text style={styles.actionButtonIcon}>✏️</Text>
-            <Text style={styles.actionLabelText}>Edit</Text>
-          </TouchableOpacity>
-          <TouchableOpacity style={[styles.actionButton, styles.deleteButton]} onPress={onDelete}>
-            <Text style={styles.actionButtonIcon}>🗑️</Text>
-            <Text style={styles.actionLabelText}>Delete</Text>
-          </TouchableOpacity>
-        </View>
+        {(canEdit || canDelete) && (
+          <View style={styles.actionButtonsContainer}>
+            {canEdit && (
+              <TouchableOpacity style={styles.actionButton} onPress={onEdit}>
+                <Text style={styles.actionButtonIcon}>✏️</Text>
+                <Text style={styles.actionLabelText}>Edit</Text>
+              </TouchableOpacity>
+            )}
+            {canDelete && (
+              <TouchableOpacity style={[styles.actionButton, styles.deleteButton]} onPress={onDelete}>
+                <Text style={styles.actionButtonIcon}>🗑️</Text>
+                <Text style={styles.actionLabelText}>Delete</Text>
+              </TouchableOpacity>
+            )}
+          </View>
+        )}
+        {event.role === 'attendee' && (
+          <Text style={styles.attendeeTag}>You're attending</Text>
+        )}
 
         {/* Bottom Accent */}
         <View style={[styles.bottomAccent, {backgroundColor: colors.gold}]} />
@@ -152,6 +152,13 @@ const EventCard = ({event, onPress, onEdit, onDelete}) => {
 };
 
 const styles = StyleSheet.create({
+  attendeeTag: {
+    color: '#FFD700',
+    fontSize: 12,
+    fontWeight: '700',
+    marginTop: 8,
+    marginHorizontal: 16,
+  },
   cardWrapper: {
     borderRadius: 16, // Consistent rounded corners
     marginVertical: 10,

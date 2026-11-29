@@ -37,7 +37,7 @@ const HISTORY_PAGE_SIZE = 50;
 export const thumpsApi = createApi({
   reducerPath: 'thumpsApi',
   baseQuery: rpcBaseQuery,
-  tagTypes: ['Subscription', 'Orders', 'Invoices', 'Profile', 'Points', 'Withdrawals', 'NfcCards', 'Businesses', 'Notifications'],
+  tagTypes: ['Subscription', 'Orders', 'Invoices', 'Profile', 'Points', 'Withdrawals', 'NfcCards', 'Businesses', 'Notifications', 'Event'],
   endpoints: build => ({
     // 2.8 Plans
     getPlans: build.query({
@@ -177,7 +177,7 @@ export const thumpsApi = createApi({
     requestWithdrawal: build.mutation({
       query: params => ({path: ENDPOINTS.POINTS_WITHDRAW, params}),
       transformResponse: ({data, message}) => ({withdrawal: data, message}),
-      invalidatesTags: ['Points', 'Withdrawals', 'NfcCards', 'Businesses', 'Notifications'],
+      invalidatesTags: ['Points', 'Withdrawals', 'NfcCards', 'Businesses', 'Notifications', 'Event'],
     }),
 
     // 2.11 NFC cards
@@ -293,6 +293,74 @@ export const thumpsApi = createApi({
       transformResponse: ({data}) => data,
     }),
 
+    // 2.5 Events (detail and the Version 2.6 routes)
+    getEvent: build.query({
+      query: eventId => ({path: ENDPOINTS.EVENT_GET(eventId)}),
+      transformResponse: ({data}) => data,
+      providesTags: (r, e, id) => [{type: 'Event', id}],
+    }),
+    // state only: draft / confirmed / cancelled (running and done follow the date)
+    setEventState: build.mutation({
+      query: ({eventId, state}) => ({path: ENDPOINTS.EVENT_UPDATE(eventId), params: {state}}),
+      transformResponse: ({message}) => ({message}),
+      invalidatesTags: (r, e, {eventId}) => [{type: 'Event', id: eventId}],
+    }),
+    getEventShare: build.query({
+      query: eventId => ({path: ENDPOINTS.EVENT_SHARE(eventId)}),
+      transformResponse: ({data}) => data,
+    }),
+    getEventAttendees: build.query({
+      query: eventId => ({path: ENDPOINTS.EVENT_ATTENDEES(eventId)}),
+      transformResponse: ({data}) => ({joined: data?.joined ?? 0, attendees: data?.attendees || []}),
+      providesTags: (r, e, id) => [{type: 'Event', id: `attendees-${id}`}],
+    }),
+    getEventPeople: build.query({
+      query: eventId => ({path: ENDPOINTS.EVENT_PEOPLE(eventId)}),
+      transformResponse: ({data}) => data || [],
+    }),
+    getEventStats: build.query({
+      query: eventId => ({path: ENDPOINTS.EVENT_STATS(eventId)}),
+      transformResponse: ({data}) => data,
+    }),
+    inviteToEvent: build.mutation({
+      query: ({eventId, partnerIds}) => ({
+        path: ENDPOINTS.EVENT_INVITE(eventId),
+        params: {partner_ids: partnerIds},
+      }),
+      transformResponse: ({data, message}) => ({...data, message}),
+      invalidatesTags: (r, e, {eventId}) => [{type: 'Event', id: `attendees-${eventId}`}],
+    }),
+    // {token} (token, https link or thumps:// deep link) or {event_id} (invitation)
+    joinEvent: build.mutation({
+      query: params => ({path: ENDPOINTS.EVENT_JOIN, params}),
+      transformResponse: ({data, message}) => ({...data, message}),
+      invalidatesTags: r => (r?.event_id ? [{type: 'Event', id: r.event_id}] : []),
+    }),
+    leaveEvent: build.mutation({
+      query: eventId => ({path: ENDPOINTS.EVENT_LEAVE(eventId)}),
+      transformResponse: ({message}) => ({message}),
+      invalidatesTags: (r, e, id) => [{type: 'Event', id}],
+    }),
+    // files: [{filename, data: base64}], max 10 MB each
+    addEventFiles: build.mutation({
+      query: ({eventId, files}) => ({path: ENDPOINTS.EVENT_FILES_ADD(eventId), params: {files}}),
+      transformResponse: ({data, message}) => ({files: data || [], message}),
+      invalidatesTags: (r, e, {eventId}) => [{type: 'Event', id: eventId}],
+    }),
+    removeEventFiles: build.mutation({
+      query: ({eventId, fileIds}) => ({
+        path: ENDPOINTS.EVENT_FILES_REMOVE(eventId),
+        params: {file_ids: fileIds},
+      }),
+      transformResponse: ({data, message}) => ({files: data || [], message}),
+      invalidatesTags: (r, e, {eventId}) => [{type: 'Event', id: eventId}],
+    }),
+    // cards the user received (legacy route): people to invite
+    getReceivedShares: build.query({
+      query: () => ({path: ENDPOINTS.SHARE_RECEIVED}),
+      transformResponse: ({data}) => (Array.isArray(data) ? data : []),
+    }),
+
     // {id_token} from Firebase, or {test_code, mobile} on test databases
     verifyMobile: build.mutation({
       query: params => ({path: ENDPOINTS.PROFILE_MOBILE_VERIFY, params}),
@@ -351,6 +419,18 @@ export const {
   useGetUnreadCountQuery,
   useMarkNotificationsReadMutation,
   useSetPushTokenMutation,
+  useGetEventQuery,
+  useSetEventStateMutation,
+  useGetEventShareQuery,
+  useGetEventAttendeesQuery,
+  useGetEventPeopleQuery,
+  useGetEventStatsQuery,
+  useInviteToEventMutation,
+  useJoinEventMutation,
+  useLeaveEventMutation,
+  useAddEventFilesMutation,
+  useRemoveEventFilesMutation,
+  useGetReceivedSharesQuery,
 } = thumpsApi;
 
 export {PAGE_SIZE};

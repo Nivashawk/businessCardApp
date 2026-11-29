@@ -19,6 +19,9 @@ import NfcActivateScreen from '../screens/nfc/NfcActivateScreen';
 import {NFC_SCREENS} from '../screens/nfc/nfcScreens';
 
 import CustomHeader from '../components/customHeader';
+import EventDetailScreen from '../screens/event/EventDetailScreen';
+import EventInviteScreen from '../screens/event/EventInviteScreen';
+import {EVENT_SCREENS} from '../screens/event/eventScreens';
 
 const Stack = createNativeStackNavigator();
 
@@ -97,6 +100,18 @@ export default function HomeStack() {
         component={NfcActivateScreen}
         initialParams={{ title: 'Activate card' }}
         options={{ header: () => <CustomHeader /> }}
+      />
+      <Stack.Screen
+        name={EVENT_SCREENS.DETAIL}
+        component={EventDetailScreen}
+        initialParams={{title: 'Event'}}
+        options={{header: () => <CustomHeader />}}
+      />
+      <Stack.Screen
+        name={EVENT_SCREENS.INVITE}
+        component={EventInviteScreen}
+        initialParams={{title: 'Invite people'}}
+        options={{header: () => <CustomHeader />}}
       />
     </Stack.Navigator>
   );

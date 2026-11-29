@@ -9,6 +9,7 @@ import {
   TextInput,
   Modal,
   RefreshControl,
+  Alert,
 } from 'react-native';
 import React, {useEffect, useState, useMemo, useCallback} from 'react';
 import {useDispatch, useSelector} from 'react-redux';
@@ -18,6 +19,8 @@ import {useNavigation} from '@react-navigation/native';
 import {listEvents} from '../../redux/slices/events/listEvents';
 import { deleteEvent } from '../../redux/slices/events/deleteEvents';
 import {useFocusEffect} from '@react-navigation/native';
+import {listActions} from './eventLogic';
+import {EVENT_SCREENS} from './eventScreens';
 
 const {width} = Dimensions.get('window');
 const cardMargin = 6;
@@ -124,34 +127,27 @@ const ListEvent = () => {
   }, [categorizedEvents, searchText, selectedDateFilter, selectedTab]);
 
   const handleEventPress = eventData => {
-    // Only allow press for active events
-    if (selectedTab === 'active' && !isEventExpired(eventData.event_date)) {
-      console.log('eventData', eventData);
-      // navigation.navigate('EventDetails', { event: eventData });
-    }
+    navigation.navigate(EVENT_SCREENS.DETAIL, {eventId: eventData.id});
   };
 
   const handleEdit = id => {
     // Find the event to check if it's expired
-    const event = listEventsData.find(e => e.id === id);
-    if (event && !isEventExpired(event.event_date)) {
-      console.log('Edit event id:', id);
-      navigation.navigate('UpdateEvents', {id});
-    }
+    navigation.navigate('UpdateEvents', {id});
   };
 
   const handleDelete = id => {
-    // Allow deletion for both active and expired events
-    console.log('Delete event id:', id);
-    dispatch(deleteEvent({event_id:id}))
-      .unwrap()
-      .then(() => {
-        console.log('Event deleted successfully, refreshing list...');
-        handleManualRefresh();
-      })
-      .catch(error => {
-        console.error('Failed to delete event:', error);
-      });
+    Alert.alert('Delete this event?', 'This can’t be undone.', [
+      {text: 'Keep', style: 'cancel'},
+      {
+        text: 'Delete',
+        style: 'destructive',
+        onPress: () =>
+          dispatch(deleteEvent({event_id: id}))
+            .unwrap()
+            .then(() => handleManualRefresh())
+            .catch(() => {}), // the thunk shows the message
+      },
+    ]);
   };
 
   const handleAddNewEvent = () => {
@@ -268,7 +264,8 @@ const ListEvent = () => {
             onEdit={() => handleEdit(item.id)}
             onDelete={() => handleDelete(item.id)}
             isExpired={selectedTab === 'expired'}
-            disabled={selectedTab === 'expired'}
+            canEdit={listActions(item).edit}
+            canDelete={listActions(item).delete}
           />
         )}
         showsVerticalScrollIndicator={false}

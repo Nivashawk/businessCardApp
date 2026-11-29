@@ -12,6 +12,9 @@ import {AppRegistry} from 'react-native';
 // Push notifications: uncomment once @react-native-firebase/messaging is
 // installed (steps in src/services/firebaseMessaging.js).
 // import './src/services/firebaseMessaging';
+// Document picker (event files, ticket attachments): uncomment once
+// @react-native-documents/picker is installed (src/services/documentPicker.js).
+// import './src/services/documentPicker';
 import App from './src/App';
 import {name as appName} from './app.json';
 

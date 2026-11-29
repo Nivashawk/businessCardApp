@@ -29,24 +29,22 @@ export const updateEvents = createAsyncThunk(
         event_organiser,
         state,
       );
-      const reduxstate = thunkAPI.getState();
-      const partner_id = reduxstate.homeData?.data?.result?.data?.partner?.id
-      console.log("partner id from update event", partner_id);
-      
-
-      const response = await apiClient.post(`api/events/update/${event_id}`, {
-        "params": {
-          "partner_id":partner_id,
-          "name":name,
-          "description":description,
-          "event_type":event_type,
-          "event_date":event_date,
-          "event_address":event_address,
-          "event_organiser":event_organiser,
-          "state":state,
-          "attachment_ids": [],
-        },
-      });
+      // Send only what is set: empty values are ignored by the server anyway,
+      // and `state` must not be sent from the edit form (it would reset a
+      // confirmed event to draft). The user comes from the login token.
+      const fields = {
+        name,
+        description,
+        event_type,
+        event_date,
+        event_address,
+        event_organiser,
+        state,
+      };
+      const params = Object.fromEntries(
+        Object.entries(fields).filter(([, v]) => v !== undefined && v !== null && v !== ''),
+      );
+      const response = await apiClient.post(`api/events/update/${event_id}`, {params});
       console.log('Response Data:', response);
       
       return response

@@ -11,7 +11,7 @@ const home = (screen, params) => ({
 const account = (screen, params) => ({name: ACCOUNT, params: {screen, params}});
 
 /** @returns {{name: string, params: object}|null} */
-export const notificationRoute = ({screen, recordId}) => {
+export const notificationRoute = ({screen, recordId, kind}) => {
   switch (screen) {
     case 'points':
       return home('Referral');
@@ -24,8 +24,20 @@ export const notificationRoute = ({screen, recordId}) => {
         ? home(NFC_SCREENS.DETAIL, {cardId: recordId})
         : home(NFC_SCREENS.MY_CARDS);
     case 'events':
-      // TODO(M6): open the event detail for recordId
-      return {name: 'MainTabs', params: {screen: 'Events', params: {screen: 'ListEvents'}}};
+      return {
+        name: 'MainTabs',
+        params: {
+          screen: 'Events',
+          params: recordId
+            ? {
+                screen: 'EventDetail',
+                // an invitation: the detail offers "Accept invitation"
+                params: {eventId: recordId, invited: kind === 'event_invite'},
+                initial: false,
+              }
+            : {screen: 'ListEvents'},
+        },
+      };
     case 'support':
       // TODO(M7): open the ticket recordId
       return account(ACCOUNT_SCREENS.NOTIFICATIONS);
