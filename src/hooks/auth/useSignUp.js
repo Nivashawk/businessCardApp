@@ -9,23 +9,30 @@ export const useSignUp = () => {
   const navigation = useNavigation();
   const route = useRoute();
   
-  // Users can ONLY reach signup from login with type:1
-  // So these params will ALWAYS be present
-  const { email: prefilledEmail, otpToken } = route.params || {};
+  // Signup is reached from Verify when /api/user/verify answers
+  // next_action: proceed_registration (registration token valid 15 minutes).
+  const { email: prefilledEmail, registrationToken } = route.params || {};
   
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
   const [email, setEmail] = useState(prefilledEmail || '');
   const [referral, setReferral] = useState('');
   const [agree, setAgree] = useState(false);
-  const [selectedCode, setSelectedCode] = useState('IN');
+  const [selectedCode, setSelectedCodeState] = useState('+91'); // dial code shown
+  const [countryIso, setCountryIso] = useState('IN'); // ISO code sent to the API
+  const setSelectedCode = (dialCode, iso) => {
+    setSelectedCodeState(dialCode);
+    if (iso) {
+      setCountryIso(iso);
+    }
+  };
   const [phoneError, setPhoneError] = useState('');
   const [nameError, setNameError] = useState('');
   const [emailError, setEmailError] = useState('');
   
   const registerState = useSelector((state) => state.register);
 
-  // Handle registration response
+  // Handle registration response (errors are shown by handleSignUp)
   useEffect(() => {
     if (registerState?.data?.result?.status === 'success') {
       Toast.show({
@@ -35,19 +42,11 @@ export const useSignUp = () => {
       });
       // Navigation to home will be handled by rootNavigation based on Redux state
     }
-    
-    if (registerState?.error) {
-      Toast.show({
-        type: 'error',
-        text1: 'Registration Failed',
-        text2: registerState.error,
-      });
-    }
-  }, [registerState]);
+  }, [registerState?.data]);
 
-  // Redirect if no OTP token (shouldn't happen in normal flow)
+  // Redirect if no registration token (shouldn't happen in normal flow)
   useEffect(() => {
-    if (!otpToken) {
+    if (!registrationToken) {
       Toast.show({
         type: 'error',
         text1: 'Session Expired',
@@ -55,7 +54,7 @@ export const useSignUp = () => {
       });
       navigation.navigate('Login');
     }
-  }, [otpToken, navigation]);
+  }, [registrationToken, navigation]);
 
   const validateForm = () => {
     let isValid = true;
@@ -84,17 +83,14 @@ export const useSignUp = () => {
       isValid = false;
     }
 
-    // Validate phone number
-    if (selectedCode === '+91') {
-      const cleanedPhone = phone.replace(/\D/g, '');
-      if (cleanedPhone.length !== 10) {
-        setPhoneError('Please enter a valid 10-digit Indian phone number');
+    // Mobile is optional (verified later in the profile). When given, check it.
+    const cleanedPhone = phone.replace(/\D/g, '');
+    if (cleanedPhone.length > 0) {
+      if (countryIso === 'IN' && cleanedPhone.length !== 10) {
+        setPhoneError('Please enter a valid 10-digit Indian mobile number');
         isValid = false;
-      }
-    } else {
-      // Add validation for other country codes if needed
-      if (phone.trim().length === 0) {
-        setPhoneError('Please enter a valid phone number');
+      } else if (cleanedPhone.length < 6 || cleanedPhone.length > 15) {
+        setPhoneError('Please enter a valid mobile number');
         isValid = false;
       }
     }
@@ -117,7 +113,7 @@ export const useSignUp = () => {
       return;
     }
 
-    if (!otpToken) {
+    if (!registrationToken) {
       Toast.show({
         type: 'error',
         text1: 'Session Expired',
@@ -132,22 +128,26 @@ export const useSignUp = () => {
       await dispatch(
         registerUser({
           name: name.trim(),
-          phone: phone.replace(/\D/g, ''), // Clean phone number
+          mobile: phone.replace(/\D/g, '') || undefined,
           email: email.trim().toLowerCase(),
-          country_code: selectedCode, // Remove + from country code
-          otp: '111111', // Hardcoded OTP as per requirement
-          token: otpToken,
-          referral_code: referral.trim() || null
+          country_code: countryIso,
+          registration_token: registrationToken,
+          referral_code: referral.trim() || undefined,
         })
       ).unwrap();
       
     } catch (error) {
-      console.error('Registration error:', error);
+      const message =
+        typeof error === 'string' ? error : error?.message || 'Registration failed';
       Toast.show({
         type: 'error',
         text1: 'Registration Failed',
-        text2: error.message || error,
+        text2: message,
       });
+      // The registration token is valid 15 minutes: start again from the e-mail.
+      if (/registration token/i.test(message)) {
+        navigation.navigate('Login');
+      }
     }
   };
 

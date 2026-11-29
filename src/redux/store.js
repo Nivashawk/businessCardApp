@@ -1,15 +1,12 @@
-import { configureStore } from '@reduxjs/toolkit';
-import { composeWithDevTools } from '@redux-devtools/extension';
+import { configureStore, combineReducers } from '@reduxjs/toolkit';
 
 
 
 
-import userReducer from './slices/user/homeSlices';
-import authReducer from './slices/auth/authSlices';
+import sessionReducer, { RESET_STORE } from './slices/auth/sessionSlice';
 import registerReducer from './slices/auth/registerSlices';
 import sentOTPReducer from './slices/auth/sendOTPSlices';
 import loginReducer from './slices/auth/loginSlices';
-import odooConnectReducer  from './slices/auth/odooConnectSlices';
 import DeactivateReducer  from './slices/auth/accountDeactivateSlices';
 import DeleteReducer  from './slices/auth/accountDeleteSlices';
 
@@ -35,14 +32,13 @@ import getReferralsSlicesReducer  from './slices/referral/getReferralsSlices';
 import inviteSlicesReducer from './slices/referral/inviteSlices';
 
 import getHomeReducer  from './slices/user/homeSlices';
+import {thumpsApi} from '../api/thumpsApi';
 
-const rootReducer = {
-  // user: userReducer,
-  auth: authReducer,
+const reducers = {
+  session: sessionReducer,
   register: registerReducer,
   OTPData : sentOTPReducer,
   login: loginReducer,
-  odooConnect: odooConnectReducer,
   accountDeactivate: DeactivateReducer,
   accountDelete: DeleteReducer,
 
@@ -67,10 +63,20 @@ const rootReducer = {
   invite : inviteSlicesReducer,
   getMyReferrals : getReferralsSlicesReducer,
 
-  homeData : getHomeReducer
+  homeData : getHomeReducer,
+
+  // Version 2 routes (RTK Query cache)
+  [thumpsApi.reducerPath]: thumpsApi.reducer,
 }
+
+const appReducer = combineReducers(reducers);
+
+// Signing out clears every slice (the session slice resets itself to signedOut).
+const rootReducer = (state, action) =>
+  appReducer(action.type === RESET_STORE ? undefined : state, action);
 
 export const store = configureStore({
   reducer: rootReducer,
-},
-);
+  middleware: getDefaultMiddleware =>
+    getDefaultMiddleware().concat(thumpsApi.middleware),
+});

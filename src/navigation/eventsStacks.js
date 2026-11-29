@@ -6,6 +6,9 @@ import UpdateEvent from '../screens/event/updateEvent';
 import CreateEvent from '../screens/event/createEvent';
 
 import CustomHeader from '../components/customHeader';
+import EventDetailScreen from '../screens/event/EventDetailScreen';
+import EventInviteScreen from '../screens/event/EventInviteScreen';
+import {EVENT_SCREENS} from '../screens/event/eventScreens';
 
 const Stack = createNativeStackNavigator();
 
@@ -26,6 +29,18 @@ export default function EventStack() {
         name="UpdateEvents"
         component={UpdateEvent}
         options={{header: () => <CustomHeader title="My Event Update" />}}
+      />
+      <Stack.Screen
+        name={EVENT_SCREENS.DETAIL}
+        component={EventDetailScreen}
+        initialParams={{title: 'Event'}}
+        options={{header: () => <CustomHeader />}}
+      />
+      <Stack.Screen
+        name={EVENT_SCREENS.INVITE}
+        component={EventInviteScreen}
+        initialParams={{title: 'Invite people'}}
+        options={{header: () => <CustomHeader />}}
       />
     </Stack.Navigator>
   );

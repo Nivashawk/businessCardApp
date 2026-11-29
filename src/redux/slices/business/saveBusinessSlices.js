@@ -1,26 +1,33 @@
 import {createSlice, createAsyncThunk} from '@reduxjs/toolkit';
 import apiClient from '../../../api/apiClient';
+import {ENDPOINTS} from '../../../api/endpoints';
+import {normalizeResult} from '../../../api/normalize';
+
+// /api/share/log sources (API_REFERENCE §2.6). Deep links from an NFC card tap
+// carry source=nfc_card, which the server would store as "app": map it to "nfc".
+const SOURCE_MAP = {nfc_card: 'nfc', nfc: 'nfc', qr: 'qr', web: 'web', link: 'link', app: 'app'};
 
 export const saveBusiness = createAsyncThunk(
   'business/saveBusiness',
-  async ({sharedBy, businessId, eventId}, thunkAPI) => {
+  async ({sharedBy, businessId, eventId, source}, thunkAPI) => {
     try {
-      console.log('Attempting authentication with fetch-based API client');
-      const state = thunkAPI.getState();
-      const partner_id = state.homeData?.data?.result?.data?.partner?.id
-      const response = await apiClient.post(`api/share/log`, {
-        params: {
-          shared_by_id: sharedBy,
-          shared_to_id: partner_id,
-          business_id: businessId,
-          event_id: eventId,
-          scan_type: 'user',
-        },
-      });
-      console.log('Response for saved business:', response);
+      // shared_to_id (the receiver) is taken from the login token by the server
+      const params = {
+        shared_by_id: Number(sharedBy) || sharedBy,
+        business_id: Number(businessId) || businessId,
+        scan_type: 'user',
+        source: SOURCE_MAP[source] || 'app',
+      };
+      if (eventId) {
+        params.event_id = Number(eventId) || eventId;
+      }
+      const response = await apiClient.post(ENDPOINTS.SHARE_LOG, {params});
+      const {ok, message} = normalizeResult(response.result);
+      if (!ok) {
+        return thunkAPI.rejectWithValue(message || 'Could not save this business.');
+      }
       return response;
     } catch (error) {
-      console.error('Authentication Error:', error);
       return thunkAPI.rejectWithValue(error.message);
     }
   },

@@ -56,6 +56,7 @@ const SaveContactModal = ({
         sharedBy: paramData.sharedBy || null,
         businessId: paramData.businessId,
         eventId: paramData.eventId || null,
+        source: paramData.source || null,
       };
 
       console.log('Dispatching saveBusiness with params:', saveParams);
@@ -63,14 +64,17 @@ const SaveContactModal = ({
       const result = await dispatch(saveBusiness(saveParams));
 
       if (result.type.endsWith('/fulfilled')) {
-        Alert.alert('Success', 'Business contact saved successfully!');
+        Alert.alert(
+          'Saved',
+          result.payload?.result?.message || 'Business contact saved successfully!',
+        );
         onClose();
       } else {
-        throw new Error('Save business action failed');
+        throw new Error(result.payload || 'Save business action failed');
       }
     } catch (error) {
       console.error('Error saving contact:', error);
-      Alert.alert('Error', 'Failed to save contact. Please try again.');
+      Alert.alert('Error', error.message || 'Failed to save contact. Please try again.');
     } finally {
       setIsSaving(false);
     }
@@ -235,6 +239,7 @@ const BusinessDetails2 = ({}) => {
       businessId: businessId,
       sharedBy: sharedBy,
       eventId: eventId,
+      source: route.params?.source || null,
     };
   };
 

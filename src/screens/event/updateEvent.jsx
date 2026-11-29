@@ -251,7 +251,8 @@ const UpdateEvent = () => {
     setVenueError('');
     setEventDateError('');
 
-    const formatted = format(eventdate, 'yyyy-MM-dd HH:mm:ss');
+    // the API takes YYYY-MM-DD
+    const formatted = format(eventdate, 'yyyy-MM-dd');
     
     let eventTypeValue = eventType;
     const foundEventType = eventTypeData.find(item => item.label === eventType);
@@ -267,8 +268,7 @@ const UpdateEvent = () => {
         event_type: eventTypeValue,
         event_date: formatted,
         event_address: venue,
-        event_organiser: '',
-        state: 'draft',
+        // state is changed on the event detail screen, not here
       }),
     );
   };

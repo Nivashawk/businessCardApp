@@ -1,5 +1,7 @@
 import {createSlice, createAsyncThunk} from '@reduxjs/toolkit';
 import apiClient from '../../../api/apiClient';
+import {normalizeResult} from '../../../api/normalize';
+import {PLAN_ERRORS} from '../../../api/endpoints';
 import Toast from 'react-native-toast-message';
 
 // Async thunk for registering a user (POST request)
@@ -15,15 +17,17 @@ export const deleteEvent = createAsyncThunk(
         },
       });
       console.log('Response Data:', response);
-      if (response?.result?.status) {
+      const {ok, message, errorCode} = normalizeResult(response?.result);
+      if (ok) {
         Toast.show({
           type: 'success',
           text1: response?.result?.message,
         });
-      } else {
+      } else if (!PLAN_ERRORS.has(errorCode)) {
+        // plan refusals are shown by the global upgrade prompt
         Toast.show({
           type: 'error',
-          text1: response?.error?.message,
+          text1: message || 'Something went wrong. Please try again.',
         });
       }
     } catch (error) {

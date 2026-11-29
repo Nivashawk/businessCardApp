@@ -19,16 +19,16 @@ import {createDrawerNavigator} from '@react-navigation/drawer';
 import {useSelector, useDispatch} from 'react-redux';
 import logo from '../../assets/logo.png';
 import BottomTabNavigator from './bottomTabNavigation';
+import AccountStack from './accountStack';
+import ProfileStack from './profileStack';
+import {ACCOUNT, ACCOUNT_SCREENS} from './navigationRef';
 import {colors} from '../theme/colors';
 import {sentOTP} from '../redux/slices/auth/sendOTPSlices';
 import {Deactivate} from '../redux/slices/auth/accountDeactivateSlices';
 import {Delete} from '../redux/slices/auth/accountDeleteSlices';
-import {isOTPVerified} from '../redux/slices/auth/sendOTPSlices';
+import {signOut, sessionEnded} from '../redux/slices/auth/sessionSlice';
 import {resetOTPData} from '../redux/slices/auth/sendOTPSlices';
-import AsyncStorage from '@react-native-async-storage/async-storage';
 const {width, height} = Dimensions.get('window');
-import {CommonActions} from '@react-navigation/native';
-import RNRestart from 'react-native-restart';
 
 // Get status bar height for proper positioning
 const getStatusBarHeight = () => {
@@ -36,237 +36,6 @@ const getStatusBarHeight = () => {
 };
 
 const Drawer = createDrawerNavigator();
-
-// Enhanced Profile Screen with proper status bar handling
-const ProfileScreen = ({navigation}) => {
-  const homeData =
-    useSelector(state => state?.homeData?.data?.result?.data) ?? {};
-  const dispatch = useDispatch();
-
-  const [editedData, setEditedData] = useState({
-    name: homeData?.partner?.name || '',
-    email: homeData?.partner?.email || '',
-    mobile: homeData?.partner?.mobile || '',
-  });
-  const [showEditModal, setShowEditModal] = useState(false);
-
-  const handleEdit = () => {
-    setEditedData({
-      name: homeData?.partner?.name || '',
-      email: homeData?.partner?.email || '',
-      mobile: homeData?.partner?.mobile || '',
-    });
-    setShowEditModal(true);
-  };
-
-  const handleSave = () => {
-    if (
-      !editedData.name.trim() ||
-      !editedData.email.trim() ||
-      !editedData.mobile.trim()
-    ) {
-      Alert.alert('Error', 'Please fill in all required fields');
-      return;
-    }
-
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (!emailRegex.test(editedData.email)) {
-      Alert.alert('Error', 'Please enter a valid email address');
-      return;
-    }
-
-    if (editedData.mobile.length < 10) {
-      Alert.alert('Error', 'Please enter a valid mobile number');
-      return;
-    }
-
-    Alert.alert('Success', 'Profile updated successfully!');
-    setShowEditModal(false);
-    console.log('Updated profile data:', editedData);
-  };
-
-  const handleCancel = () => {
-    setEditedData({
-      name: homeData?.partner?.name || '',
-      email: homeData?.partner?.email || '',
-      mobile: homeData?.partner?.mobile || '',
-    });
-    setShowEditModal(false);
-  };
-
-  const getInitials = name => {
-    if (!name) return 'U';
-    return name
-      .split(' ')
-      .map(word => word.charAt(0).toUpperCase())
-      .join('')
-      .substring(0, 2);
-  };
-
-  const handleGoBack = () => {
-    if (navigation?.goBack) {
-      navigation.goBack();
-    }
-  };
-
-  return (
-    <View style={styles.container}>
-      <StatusBar
-        barStyle="light-content"
-        backgroundColor={colors.background}
-        translucent={false}
-      />
-      <SafeAreaView style={styles.safeArea}>
-        <View style={styles.header}>
-          <TouchableOpacity style={styles.backButton} onPress={handleGoBack}>
-            <Text style={styles.backIcon}>←</Text>
-          </TouchableOpacity>
-          <Text style={styles.headerTitle}>Profile</Text>
-          <TouchableOpacity style={styles.editButton} onPress={handleEdit}>
-            <Text style={styles.editIcon}>✏️</Text>
-          </TouchableOpacity>
-        </View>
-
-        <ScrollView style={styles.content} showsVerticalScrollIndicator={false}>
-          <View style={styles.avatarSection}>
-            <View style={styles.avatarContainer}>
-              <Text style={styles.avatarText}>
-                {getInitials(homeData?.partner?.name)}
-              </Text>
-            </View>
-            <Text style={styles.userName}>
-              {homeData?.partner?.name || 'User Name'}
-            </Text>
-            <Text style={styles.userStatus}>Active Member</Text>
-          </View>
-
-          <View style={styles.infoCard}>
-            <Text style={styles.sectionTitle}>Personal Information</Text>
-
-            <View style={styles.infoRow}>
-              <View style={styles.infoIconContainer}>
-                <Text style={styles.infoIcon}>👤</Text>
-              </View>
-              <View style={styles.infoTextContainer}>
-                <Text style={styles.infoLabel}>Full Name</Text>
-                <Text style={styles.infoValue}>
-                  {homeData?.partner?.name || 'Not provided'}
-                </Text>
-              </View>
-            </View>
-
-            <View style={styles.divider} />
-
-            <View style={styles.infoRow}>
-              <View style={styles.infoIconContainer}>
-                <Text style={styles.infoIcon}>📧</Text>
-              </View>
-              <View style={styles.infoTextContainer}>
-                <Text style={styles.infoLabel}>Email Address</Text>
-                <Text style={styles.infoValue}>
-                  {homeData?.partner?.email || 'Not provided'}
-                </Text>
-              </View>
-            </View>
-
-            <View style={styles.divider} />
-
-            <View style={styles.infoRow}>
-              <View style={styles.infoIconContainer}>
-                <Text style={styles.infoIcon}>📱</Text>
-              </View>
-              <View style={styles.infoTextContainer}>
-                <Text style={styles.infoLabel}>Mobile Number</Text>
-                <Text style={styles.infoValue}>
-                  {homeData?.partner?.mobile || 'Not provided'}
-                </Text>
-              </View>
-            </View>
-          </View>
-        </ScrollView>
-
-        <Modal
-          visible={showEditModal}
-          animationType="slide"
-          presentationStyle="pageSheet"
-          onRequestClose={handleCancel}>
-          <View style={styles.container}>
-            <StatusBar
-              barStyle="light-content"
-              backgroundColor={colors.background}
-              translucent={false}
-            />
-            <SafeAreaView style={styles.safeArea}>
-              <View style={styles.modalHeader}>
-                <TouchableOpacity style={styles.modalButton} onPress={handleCancel}>
-                  <Text style={styles.modalCancelText}>Cancel</Text>
-                </TouchableOpacity>
-                <Text style={styles.modalTitle}>Edit Profile</Text>
-                <TouchableOpacity style={styles.modalButton} onPress={handleSave}>
-                  <Text style={styles.modalSaveText}>Save</Text>
-                </TouchableOpacity>
-              </View>
-
-              <ScrollView
-                style={styles.modalContent}
-                showsVerticalScrollIndicator={false}>
-                <View style={styles.inputSection}>
-                  <View style={styles.inputGroup}>
-                    <Text style={styles.inputLabel}>Full Name *</Text>
-                    <View style={styles.inputWrapper}>
-                      <TextInput
-                        style={styles.input}
-                        value={editedData.name}
-                        onChangeText={text =>
-                          setEditedData({...editedData, name: text})
-                        }
-                        placeholder="Enter your full name"
-                        placeholderTextColor={colors.text_color_2}
-                      />
-                    </View>
-                  </View>
-
-                  <View style={styles.inputGroup}>
-                    <Text style={styles.inputLabel}>Email Address *</Text>
-                    <View style={styles.inputWrapper}>
-                      <TextInput
-                        style={styles.input}
-                        value={editedData.email}
-                        onChangeText={text =>
-                          setEditedData({...editedData, email: text})
-                        }
-                        placeholder="Enter your email address"
-                        placeholderTextColor={colors.text_color_2}
-                        keyboardType="email-address"
-                        autoCapitalize="none"
-                      />
-                    </View>
-                  </View>
-
-                  <View style={styles.inputGroup}>
-                    <Text style={styles.inputLabel}>Mobile Number *</Text>
-                    <View style={styles.inputWrapper}>
-                      <TextInput
-                        style={styles.input}
-                        value={editedData.mobile}
-                        onChangeText={text =>
-                          setEditedData({...editedData, mobile: text})
-                        }
-                        placeholder="Enter your mobile number"
-                        placeholderTextColor={colors.text_color_2}
-                        keyboardType="phone-pad"
-                      />
-                    </View>
-                  </View>
-                </View>
-              </ScrollView>
-            </SafeAreaView>
-          </View>
-        </Modal>
-      </SafeAreaView>
-    </View>
-  );
-};
 
 // Settings Screen with proper status bar handling
 const SettingsScreen = ({navigation}) => {
@@ -294,6 +63,8 @@ const SettingsScreen = ({navigation}) => {
   const [deleteEnteredOTP, setDeleteEnteredOTP] = useState('');
   const [otpSent, setOtpSent] = useState(false);
   const [deleteOtpSent, setDeleteOtpSent] = useState(false);
+  // token from /api/send_otp, kept locally: the OTP slice is reset below
+  const [otpToken, setOtpToken] = useState(null);
 
   const handleDeactivateAccount = () => {
     if (!homeData?.partner?.email) {
@@ -314,103 +85,67 @@ const SettingsScreen = ({navigation}) => {
   };
 
   useEffect(() => {
-    dispatch(resetOTPData());
     if (otpResponse?.result?.status === 'success') {
+      setOtpToken(otpResponse.result.token);
+      dispatch(resetOTPData());
       setOtpSent(true);
       setDeleteOtpSent(true);
       Alert.alert(
         'OTP Sent',
         'An OTP has been sent to your registered email address.',
       );
+    } else if (otpResponse?.result?.status === 'error') {
+      Alert.alert('Error', otpResponse.result.message || 'Failed to send OTP.');
+      dispatch(resetOTPData());
     } else if (otpError) {
-      Alert.alert('Error', otpError.message || 'Failed to send OTP.');
+      Alert.alert('Error', otpError.message || otpError || 'Failed to send OTP.');
     }
-  }, [otpResponse, otpError]);
+  }, [otpResponse, otpError, dispatch]);
 
-  useEffect(() => {
-    if (deactivateResponse?.result?.status === 'success') {
-      Alert.alert(
-        'Account Deactivated',
-        'Your account has been successfully deactivated.',
-      );
+  // Both calls end every login on the server; sign out locally only on success.
+  const runAccountAction = async (action, otp, title, successText) => {
+    if (!otp.trim()) {
+      Alert.alert('Error', 'Please enter the OTP.');
+      return;
+    }
+    if (!otpToken) {
+      Alert.alert('Error', 'OTP token not found. Please try sending OTP again.');
+      return;
+    }
+    const outcome = await dispatch(
+      action({email: homeData?.partner?.email, otp: otp.trim(), token: otpToken}),
+    );
+    const result = outcome.payload?.result;
+    if (outcome.type.endsWith('/fulfilled') && result?.status === 'success') {
       setShowDeactivateModal(false);
-    } else if (deactivateError) {
-      Alert.alert(
-        'Error',
-        deactivateError.message || 'Failed to deactivate account.',
-      );
-    }
-  }, [deactivateResponse, deactivateError, navigation]);
-
-  useEffect(() => {
-    if (deleteResponse?.result?.status === 'success') {
-      Alert.alert(
-        'Account Deleted',
-        'Your account has been permanently deleted.',
-      );
       setShowDeleteModal(false);
-    } else if (deleteError) {
-      Alert.alert('Error', deleteError.message || 'Failed to delete account.');
-    }
-  }, [deleteResponse, deleteError, navigation]);
-
-  const confirmDeactivation = async () => {
-    if (!enteredOTP.trim()) {
-      Alert.alert('Error', 'Please enter the OTP.');
-      return;
-    }
-    if (!otpResponse?.result?.token) {
+      Alert.alert(title, result.message || successText);
+      dispatch(sessionEnded());
+    } else {
       Alert.alert(
         'Error',
-        'OTP token not found. Please try sending OTP again.',
+        result?.message ||
+          (typeof outcome.payload === 'string' ? outcome.payload : null) ||
+          'Something went wrong. Please try again.',
       );
-      return;
     }
-    dispatch(
-      Deactivate({
-        email: homeData?.partner?.email,
-        otp: enteredOTP,
-        token: otpResponse?.result?.token,
-      }),
-    );
-    dispatch(isOTPVerified(false));
-    await AsyncStorage.setItem('isLoggedIn', 'false');
-    navigation.dispatch(
-      CommonActions.reset({
-        index: 0,
-        routes: [{name: 'Login'}],
-      }),
-    );
   };
 
-  const confirmDeletion = async () => {
-    if (!deleteEnteredOTP.trim()) {
-      Alert.alert('Error', 'Please enter the OTP.');
-      return;
-    }
-    if (!otpResponse?.result?.token) {
-      Alert.alert(
-        'Error',
-        'OTP token not found. Please try sending OTP again.',
-      );
-      return;
-    }
-    dispatch(
-      Delete({
-        email: homeData?.partner?.email,
-        otp: deleteEnteredOTP,
-        token: otpResponse?.result?.token,
-      }),
+  const confirmDeactivation = () =>
+    runAccountAction(
+      Deactivate,
+      enteredOTP,
+      'Account Deactivated',
+      'Your account has been successfully deactivated.',
     );
-    dispatch(isOTPVerified(false));
-    await AsyncStorage.setItem('isLoggedIn', 'false');
-    navigation.dispatch(
-      CommonActions.reset({
-        index: 0,
-        routes: [{name: 'Login'}],
-      }),
+
+  const confirmDeletion = () =>
+    runAccountAction(
+      Delete,
+      deleteEnteredOTP,
+      'Account Deleted',
+      'Your account has been deleted.',
     );
-  };
 
   return (
     <View style={styles.container}>
@@ -693,30 +428,6 @@ const SettingsScreen = ({navigation}) => {
   );
 };
 
-// Help Screen
-const HelpScreen = ({navigation}) => (
-  <View style={styles.container}>
-    <StatusBar
-      barStyle="light-content"
-      backgroundColor={colors.background}
-      translucent={false}
-    />
-    <SafeAreaView style={styles.safeArea}>
-      <View style={styles.header}>
-        <TouchableOpacity
-          style={styles.backButton}
-          onPress={() => navigation.goBack()}>
-          <Text style={styles.backIcon}>←</Text>
-        </TouchableOpacity>
-        <Text style={styles.headerTitle}>Help & Support</Text>
-        <View style={styles.editButton} />
-      </View>
-      <View style={styles.screenContent}>
-        <Text style={styles.screenText}>Help & Support Screen</Text>
-      </View>
-    </SafeAreaView>
-  </View>
-);
 
 // Enhanced Custom Drawer Content Component with Gold Logo
 function CustomDrawerContent(props) {
@@ -743,34 +454,21 @@ function CustomDrawerContent(props) {
     }
   };
 
-  const handleLogout = async () => {
-    try {
-      console.log('User logout initiated');
-
-      dispatch(isOTPVerified(false));
-      dispatch(resetOTPData());
-
-      await AsyncStorage.setItem('isLoggedIn', 'false');
-      await AsyncStorage.removeItem('userToken');
-      await AsyncStorage.removeItem('userData');
-
-      console.log('Logout data cleared, navigating to login');
-
-      navigation.dispatch(
-        CommonActions.reset({
-          index: 0,
-          routes: [{name: 'Login'}],
-        }),
-      );
-
-      // Reload the app to force RootNavigator to re-check auth state
-      RNRestart.Restart();
-
-      console.log('Navigation dispatch completed');
-    } catch (error) {
-      console.error('Logout error:', error);
-      Alert.alert('Error', 'Failed to logout properly. Please try again.');
-    }
+  const handleLogout = (allDevices = false) => {
+    Alert.alert(
+      allDevices ? 'Log out of all devices' : 'Logout',
+      allDevices
+        ? 'You will be signed out on every phone where you use Thumps.'
+        : 'Do you want to log out?',
+      [
+        {text: 'Cancel', style: 'cancel'},
+        {
+          text: 'Log out',
+          style: 'destructive',
+          onPress: () => dispatch(signOut({allDevices})),
+        },
+      ],
+    );
   };
 
   return (
@@ -818,6 +516,67 @@ function CustomDrawerContent(props) {
             <View style={styles.divider} />
 
             <DrawerItem
+              label="My plan"
+              onPress={() =>
+                navigation.navigate(ACCOUNT, {screen: ACCOUNT_SCREENS.PLANS})
+              }
+              labelStyle={styles.drawerLabel}
+              style={styles.drawerItem}
+            />
+
+            <View style={styles.divider} />
+
+            <DrawerItem
+              label="Points & referrals"
+              onPress={() =>
+                navigation.navigate('MainTabs', {
+                  screen: 'Home',
+                  params: {screen: 'Referral', initial: false},
+                })
+              }
+              labelStyle={styles.drawerLabel}
+              style={styles.drawerItem}
+            />
+
+            <View style={styles.divider} />
+
+            <DrawerItem
+              label="My NFC cards"
+              onPress={() =>
+                navigation.navigate('MainTabs', {
+                  screen: 'Home',
+                  params: {screen: 'NFCCardPage', initial: false},
+                })
+              }
+              labelStyle={styles.drawerLabel}
+              style={styles.drawerItem}
+            />
+
+            <View style={styles.divider} />
+
+            <DrawerItem
+              label="Orders & invoices"
+              onPress={() =>
+                navigation.navigate(ACCOUNT, {screen: ACCOUNT_SCREENS.ORDERS})
+              }
+              labelStyle={styles.drawerLabel}
+              style={styles.drawerItem}
+            />
+
+            <View style={styles.divider} />
+
+            <DrawerItem
+              label="Help & support"
+              onPress={() =>
+                navigation.navigate(ACCOUNT, {screen: ACCOUNT_SCREENS.SUPPORT})
+              }
+              labelStyle={styles.drawerLabel}
+              style={styles.drawerItem}
+            />
+
+            <View style={styles.divider} />
+
+            <DrawerItem
               label="Settings"
               onPress={() => handleNavigation('Settings')}
               labelStyle={styles.drawerLabel}
@@ -833,6 +592,12 @@ function CustomDrawerContent(props) {
               onPress={() => {
                 handleLogout();
               }}
+              labelStyle={[styles.drawerLabel, styles.logoutLabel]}
+              style={styles.drawerItem}
+            />
+            <DrawerItem
+              label="Log out of all devices"
+              onPress={() => handleLogout(true)}
               labelStyle={[styles.drawerLabel, styles.logoutLabel]}
               style={styles.drawerItem}
             />
@@ -867,7 +632,15 @@ export default function DrawerNavigation() {
 
       <Drawer.Screen
         name="Profile"
-        component={ProfileScreen}
+        component={ProfileStack}
+        options={{
+          drawerItemStyle: {height: 0, overflow: 'hidden'},
+        }}
+      />
+
+      <Drawer.Screen
+        name={ACCOUNT}
+        component={AccountStack}
         options={{
           drawerItemStyle: {height: 0, overflow: 'hidden'},
         }}

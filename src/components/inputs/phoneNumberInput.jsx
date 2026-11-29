@@ -34,11 +34,12 @@ const PhoneInputBox = ({
   useEffect(() => {
     const fetchCountryCodes = async () => {
       try {
-        const response = await axios.get('https://restcountries.com/v3.1/all?fields=idd,name');
+        const response = await axios.get('https://restcountries.com/v3.1/all?fields=idd,name,cca2');
         const data = response.data
           .map(country => ({
             code: country.idd?.root + (country.idd?.suffixes?.[0] || ''),
             name: country.name.common,
+            iso: country.cca2,
           }))
           .filter(item => item.code);
 
@@ -57,8 +58,8 @@ const PhoneInputBox = ({
     fetchCountryCodes();
   }, []);
 
-  const handleSelectCode = code => {
-    onSelectCode(code);
+  const handleSelectCode = (code, iso) => {
+    onSelectCode(code, iso);
     setModalVisible(false);
   };
 

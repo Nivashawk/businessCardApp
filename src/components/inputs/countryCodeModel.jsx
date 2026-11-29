@@ -47,7 +47,7 @@ const CountryCodeModal = ({
               <TouchableOpacity
                 style={styles.codeItem}
                 onPress={() => {
-                  handleSelectCode(item.code);
+                  handleSelectCode(item.code, item.iso);
                   setModalVisible(false);
                 }}>
                 <Text>{`${item.name} (${item.code})`}</Text>

@@ -1,72 +1,50 @@
 import {createSlice, createAsyncThunk} from '@reduxjs/toolkit';
-import apiClient from '../../../api/apiClient';
-import { isOTPVerified, purpose } from './sendOTPSlices';
-import Toast from 'react-native-toast-message';
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import {rpc} from '../../../api/apiClient';
+import {ENDPOINTS} from '../../../api/endpoints';
+import {saveTokens} from '../../../api/tokenStorage';
+import {getDeviceFields} from '../../../api/device';
+import {isOTPVerified, purpose} from './sendOTPSlices';
+import {signedIn} from './sessionSlice';
 
-// Async thunk for registering a user (POST request)
+/**
+ * Creates the account (/api/user/register) with the registration token from
+ * /api/user/verify (valid 15 minutes) and signs the user in.
+ * `mobile` is optional since Phase 7; it is stored unverified.
+ */
 export const registerUser = createAsyncThunk(
   'auth/registerUser',
-  async ({name, phone, email, country_code, otp, token, referral_code}, thunkAPI) => {
+  async (
+    {name, email, registration_token, mobile, country_code, referral_code},
+    thunkAPI,
+  ) => {
     try {
-      const response = await apiClient.post('api/user/register', {
-        params: {
-          name,
-          email: email.toLowerCase(),
-          mobile: phone,
-          country_code,
-          otp,
-          token,
-          referral_code
-        }
-      });
-
-      console.log("response register", response);
-      
-      const responseMessage = response?.result?.status;
-      const partnerId = response?.result?.partner_id;
-
-      // Check if registration was successful
-      if (responseMessage === 'success') {
-        // Show success toast
-        Toast.show({
-          type: 'success',
-          text1: responseMessage,
-        });
-
-        // Dispatch related actions
-        thunkAPI.dispatch(purpose("Register"));
-        thunkAPI.dispatch(isOTPVerified(true));
-
-        // Store login status and partner_id in AsyncStorage
-        try {
-          await AsyncStorage.multiSet([
-            ['isLoggedIn', 'true'],
-            ['partner_id', partnerId.toString()]
-          ]);
-        } catch (storageError) {
-          console.error('Error storing login data:', storageError);
-          // Don't reject the thunk as registration was successful
-        }
-      } else {
-        // Show error toast for registration failure
-        Toast.show({
-          type: 'error',
-          text1: responseMessage || 'Registration failed',
-        });
+      const params = {
+        name: name.trim(),
+        email: email.trim().toLowerCase(),
+        registration_token,
+        country_code: country_code || 'IN',
+        ...(await getDeviceFields()),
+      };
+      if (mobile) {
+        params.mobile = mobile;
+      }
+      if (referral_code) {
+        params.referral_code = referral_code.trim().toUpperCase();
       }
 
-      return response;
-    } catch (error) {
-      // Handle API errors
-      const errorMessage = error.response?.data?.message || error.message || 'Registration failed';
-      
-      Toast.show({
-        type: 'error',
-        text1: errorMessage,
-      });
+      const result = await rpc(ENDPOINTS.USER_REGISTER, params);
 
-      return thunkAPI.rejectWithValue(errorMessage);
+      if (result?.status !== 'success') {
+        return thunkAPI.rejectWithValue(result?.message || 'Registration failed');
+      }
+
+      await saveTokens(result, result.partner_id);
+      thunkAPI.dispatch(purpose('Register'));
+      thunkAPI.dispatch(isOTPVerified(true));
+      thunkAPI.dispatch(signedIn({partnerId: result.partner_id}));
+      return {result};
+    } catch (error) {
+      return thunkAPI.rejectWithValue(error.message || 'Registration failed');
     }
   },
 );
@@ -79,8 +57,7 @@ const registerSlice = createSlice({
     error: null,
   },
   reducers: {
-    // Add a reducer to clear registration state if needed
-    clearRegisterState: (state) => {
+    clearRegisterState: state => {
       state.data = null;
       state.error = null;
       state.loading = false;
@@ -95,7 +72,6 @@ const registerSlice = createSlice({
       .addCase(registerUser.fulfilled, (state, action) => {
         state.loading = false;
         state.data = action.payload;
-        state.error = null;
       })
       .addCase(registerUser.rejected, (state, action) => {
         state.loading = false;
@@ -105,5 +81,5 @@ const registerSlice = createSlice({
   },
 });
 
-export const { clearRegisterState } = registerSlice.actions;
+export const {clearRegisterState} = registerSlice.actions;
 export default registerSlice.reducer;

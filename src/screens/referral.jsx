@@ -15,6 +15,12 @@ import {useDispatch, useSelector} from 'react-redux';
 import {invite} from '../redux/slices/referral/inviteSlices';
 import {getReferrals} from '../redux/slices/referral/getReferralsSlices';
 import { colors } from '../theme/colors';
+import {useFocusEffect, useNavigation} from '@react-navigation/native';
+import {useGetPointsQuery} from '../api/thumpsApi';
+import {ACCOUNT, ACCOUNT_SCREENS} from '../navigation/navigationRef';
+import {formatMoney, formatDate as formatDay} from '../utils/format';
+import {rewardLines, withdrawBlocker} from './points/pointsLogic';
+import {WithdrawalCard} from './points/WithdrawalsScreen';
 
 const {width} = Dimensions.get('window');
 
@@ -28,15 +34,19 @@ const ReferAndEarn = () => {
     state => state.getMyReferrals?.data?.result?.data ?? [],
   );
 
-  // Calculate total earnings
-  const totalEarnings = MyReferralList.reduce((sum, item) => {
-    // Assuming you have earnings logic based on status
-    return sum + (item.status === 'subscribed' ? 10 : 0);
-  }, 0);
+  const navigation = useNavigation();
+  // Points, rewards and withdrawals come from /api/points (never hard-coded).
+  const {data: points, refetch: refetchPoints} = useGetPointsQuery();
+  const rules = rewardLines(points?.rules);
+  const blocker = points ? withdrawBlocker(points) : null;
+  const inProgress = points?.withdrawal?.in_progress;
+  const openAccount = screen => navigation.navigate(ACCOUNT, {screen});
 
-  const subscribedCount = MyReferralList.filter(item => 
-    item.status === 'subscribed'
-  ).length;
+  useFocusEffect(
+    React.useCallback(() => {
+      refetchPoints();
+    }, [refetchPoints]),
+  );
 
   useEffect(() => {
     dispatch(invite());
@@ -125,9 +135,6 @@ const ReferAndEarn = () => {
             {item.status === 'subscribed' ? 'Active' : 'Pending'}
           </Text>
         </View>
-        <Text style={styles.earned}>
-          ₹{item.status === 'subscribed' ? '10' : '0'}
-        </Text>
       </View>
     </Animated.View>
   );
@@ -175,12 +182,14 @@ const ReferAndEarn = () => {
           <Text style={styles.statLabel}>Total Referrals</Text>
         </View>
         <View style={styles.statCard}>
-          <Text style={styles.statNumber}>{subscribedCount}</Text>
-          <Text style={styles.statLabel}>Active Users</Text>
+          <Text style={styles.statNumber}>{points?.balance ?? '–'}</Text>
+          <Text style={styles.statLabel}>Points</Text>
         </View>
         <View style={styles.statCard}>
-          <Text style={styles.statNumber}>₹{totalEarnings}</Text>
-          <Text style={styles.statLabel}>Total Earned</Text>
+          <Text style={styles.statNumber}>
+            {points ? formatMoney(points.value, points.currency) : '–'}
+          </Text>
+          <Text style={styles.statLabel}>Worth</Text>
         </View>
       </Animated.View>
 
@@ -216,37 +225,78 @@ const ReferAndEarn = () => {
           <Text style={styles.shareText}>Share Now</Text>
         </TouchableOpacity>
 
-        <View style={styles.rewardInfo}>
-          <Text style={styles.rewardText}>
-            💰 Earn 5 points for each successful referral
-          </Text>
-        </View>
+        {rules.length > 0 && (
+          <View style={styles.rewardInfo}>
+            {rules.map(line => (
+              <Text key={line} style={styles.rewardText}>
+                💰 {line}
+              </Text>
+            ))}
+            <Text style={styles.rewardNote}>
+              Rewards for a friend are given once they verify their mobile number.
+            </Text>
+          </View>
+        )}
       </Animated.View>
 
-      {/* Redeem Section */}
-      <Animated.View 
+      {/* Points & withdrawals */}
+      <Animated.View
         style={[
           styles.redeemBox,
+          styles.pointsBox,
           {
             opacity: fadeAnim,
             transform: [{translateY: slideAnim}]
           }
         ]}
       >
-        <View style={styles.redeemContent}>
-          <Text style={styles.redeemAmount}>₹{totalEarnings}</Text>
-          <Text style={styles.redeemLabel}>Available to Redeem</Text>
+        <View style={styles.pointsRow}>
+          <View style={styles.redeemContent}>
+            <Text style={styles.redeemAmount}>{points?.cash_points ?? 0}</Text>
+            <Text style={styles.redeemLabel}>Cash points (can be withdrawn)</Text>
+          </View>
+          <TouchableOpacity
+            style={[styles.redeemButton, {opacity: blocker ? 0.5 : 1}]}
+            disabled={!points || !!blocker}
+            onPress={() => openAccount(ACCOUNT_SCREENS.WITHDRAW)}
+            accessibilityRole="button"
+            accessibilityHint={blocker || undefined}
+          >
+            <Text style={styles.redeemButtonText}>Withdraw</Text>
+          </TouchableOpacity>
         </View>
-        <TouchableOpacity 
-          style={[
-            styles.redeemButton,
-            {opacity: totalEarnings > 0 ? 1 : 0.5}
-          ]}
-          disabled={totalEarnings === 0}
-        >
-          <Text style={styles.redeemButtonText}>Redeem</Text>
-        </TouchableOpacity>
+
+        {!!blocker && !inProgress && (
+          <Text style={styles.pointsNote}>{blocker}</Text>
+        )}
+        {!!points && (
+          <Text style={styles.pointsNote}>
+            Use up to {points.checkout_max_percent}% of an order in points on the
+            website. Points expire after {points.expiry_days} days.
+          </Text>
+        )}
+        {(points?.expiring_soon || []).map((e, i) => (
+          <Text key={`${e.date || e.expires_on}-${i}`} style={styles.expiring}>
+            ⏳ {e.points} points expire on {formatDay(e.expires_on || e.date)}
+          </Text>
+        ))}
+
+        <View style={styles.pointsLinks}>
+          <TouchableOpacity onPress={() => openAccount(ACCOUNT_SCREENS.POINTS_HISTORY)}>
+            <Text style={styles.pointsLink}>Points history ›</Text>
+          </TouchableOpacity>
+          <TouchableOpacity onPress={() => openAccount(ACCOUNT_SCREENS.WITHDRAWALS)}>
+            <Text style={styles.pointsLink}>My withdrawals ›</Text>
+          </TouchableOpacity>
+        </View>
       </Animated.View>
+
+      {!!inProgress && (
+        <View style={styles.inProgress}>
+          <Text style={styles.historyHeading}>Withdrawal in progress</Text>
+          <WithdrawalCard item={inProgress} />
+        </View>
+      )}
 
       {/* Referral History */}
       <Animated.View 
@@ -274,6 +324,18 @@ const ReferAndEarn = () => {
 };
 
 const styles = StyleSheet.create({
+  pointsBox: {flexDirection: 'column', alignItems: 'stretch'},
+  pointsRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  pointsNote: {color: colors.textSecondary, fontSize: 12, marginTop: 10},
+  expiring: {color: colors.gold, fontSize: 12, marginTop: 6},
+  pointsLinks: {flexDirection: 'row', justifyContent: 'space-between', marginTop: 14},
+  pointsLink: {color: colors.gold, fontWeight: '700', paddingVertical: 6},
+  rewardNote: {color: colors.textSecondary, fontSize: 11, marginTop: 6},
+  inProgress: {marginHorizontal: 20, marginBottom: 20},
   container: {
     flex: 1,
     backgroundColor: colors.background,
