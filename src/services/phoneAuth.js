@@ -25,7 +25,6 @@ export const isPhoneAuthAvailable = () => !!provider;
 /** Test databases accept `test_code: 111111` instead of a Firebase token. */
 export const TEST_CODE = '111111';
 export const isTestVerificationAllowed = () =>
-  // eslint-disable-next-line no-undef
   !!IS_TEST_SERVER && typeof __DEV__ !== 'undefined' && __DEV__;
 
 const unavailable = () => {

@@ -10,10 +10,11 @@ const FCM_KEY = '@thumps/fcm_token';
 
 let deviceId = null;
 
+// RFC 4122 version 4 layout; the "y" digit is 8, 9, a or b.
 const uuid = () =>
   'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => {
-    const r = (Math.random() * 16) | 0;
-    return (c === 'x' ? r : (r & 0x3) | 0x8).toString(16);
+    const r = Math.floor(Math.random() * 16);
+    return (c === 'x' ? r : 8 + (r % 4)).toString(16);
   });
 
 export const getDeviceId = async () => {

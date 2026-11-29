@@ -8,6 +8,7 @@ import VerifyMobileScreen from '../screens/profile/VerifyMobileScreen';
 import {PROFILE_SCREENS} from '../screens/profile/profileScreens';
 
 const Stack = createNativeStackNavigator();
+const renderHeader = () => <CustomHeader />;
 
 export default function ProfileStack() {
   return (
@@ -16,13 +17,13 @@ export default function ProfileStack() {
         name={PROFILE_SCREENS.HOME}
         component={ProfileScreen}
         initialParams={{title: 'Profile'}}
-        options={{header: () => <CustomHeader />}}
+        options={{header: renderHeader}}
       />
       <Stack.Screen
         name={PROFILE_SCREENS.VERIFY_MOBILE}
         component={VerifyMobileScreen}
         initialParams={{title: 'Verify mobile'}}
-        options={{header: () => <CustomHeader />}}
+        options={{header: renderHeader}}
       />
     </Stack.Navigator>
   );
