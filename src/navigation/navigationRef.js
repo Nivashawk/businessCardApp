@@ -23,6 +23,9 @@ export const ACCOUNT_SCREENS = {
   WITHDRAW: 'Withdraw',
   WITHDRAWALS: 'Withdrawals',
   NOTIFICATIONS: 'Notifications',
+  SUPPORT: 'Support',
+  SUPPORT_NEW: 'SupportNew',
+  SUPPORT_TICKET: 'SupportTicket',
 };
 
 export const navigateToAccount = (screen, params) =>

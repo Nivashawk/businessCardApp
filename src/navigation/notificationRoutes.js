@@ -39,8 +39,9 @@ export const notificationRoute = ({screen, recordId, kind}) => {
         },
       };
     case 'support':
-      // TODO(M7): open the ticket recordId
-      return account(ACCOUNT_SCREENS.NOTIFICATIONS);
+      return recordId
+        ? account(ACCOUNT_SCREENS.SUPPORT_TICKET, {ticketId: recordId})
+        : account(ACCOUNT_SCREENS.SUPPORT);
     case 'profile':
       return {name: 'Profile', params: {screen: 'ProfileHome'}};
     default:

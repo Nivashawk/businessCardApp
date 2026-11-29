@@ -13,6 +13,9 @@ import PointsHistoryScreen from '../screens/points/PointsHistoryScreen';
 import WithdrawScreen from '../screens/points/WithdrawScreen';
 import WithdrawalsScreen from '../screens/points/WithdrawalsScreen';
 import NotificationsScreen from '../screens/notifications/NotificationsScreen';
+import SupportScreen from '../screens/support/SupportScreen';
+import NewTicketScreen from '../screens/support/NewTicketScreen';
+import TicketScreen from '../screens/support/TicketScreen';
 import {ACCOUNT_SCREENS} from './navigationRef';
 
 const Stack = createNativeStackNavigator();
@@ -40,6 +43,9 @@ export default function AccountStack() {
       {screen(ACCOUNT_SCREENS.WITHDRAW, WithdrawScreen, 'Withdraw points')}
       {screen(ACCOUNT_SCREENS.WITHDRAWALS, WithdrawalsScreen, 'My withdrawals')}
       {screen(ACCOUNT_SCREENS.NOTIFICATIONS, NotificationsScreen, 'Notifications')}
+      {screen(ACCOUNT_SCREENS.SUPPORT, SupportScreen, 'Help & support')}
+      {screen(ACCOUNT_SCREENS.SUPPORT_NEW, NewTicketScreen, 'Raise a ticket')}
+      {screen(ACCOUNT_SCREENS.SUPPORT_TICKET, TicketScreen, 'Ticket')}
     </Stack.Navigator>
   );
 }

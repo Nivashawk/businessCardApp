@@ -428,30 +428,6 @@ const SettingsScreen = ({navigation}) => {
   );
 };
 
-// Help Screen
-const HelpScreen = ({navigation}) => (
-  <View style={styles.container}>
-    <StatusBar
-      barStyle="light-content"
-      backgroundColor={colors.background}
-      translucent={false}
-    />
-    <SafeAreaView style={styles.safeArea}>
-      <View style={styles.header}>
-        <TouchableOpacity
-          style={styles.backButton}
-          onPress={() => navigation.goBack()}>
-          <Text style={styles.backIcon}>←</Text>
-        </TouchableOpacity>
-        <Text style={styles.headerTitle}>Help & Support</Text>
-        <View style={styles.editButton} />
-      </View>
-      <View style={styles.screenContent}>
-        <Text style={styles.screenText}>Help & Support Screen</Text>
-      </View>
-    </SafeAreaView>
-  </View>
-);
 
 // Enhanced Custom Drawer Content Component with Gold Logo
 function CustomDrawerContent(props) {
@@ -582,6 +558,17 @@ function CustomDrawerContent(props) {
               label="Orders & invoices"
               onPress={() =>
                 navigation.navigate(ACCOUNT, {screen: ACCOUNT_SCREENS.ORDERS})
+              }
+              labelStyle={styles.drawerLabel}
+              style={styles.drawerItem}
+            />
+
+            <View style={styles.divider} />
+
+            <DrawerItem
+              label="Help & support"
+              onPress={() =>
+                navigation.navigate(ACCOUNT, {screen: ACCOUNT_SCREENS.SUPPORT})
               }
               labelStyle={styles.drawerLabel}
               style={styles.drawerItem}

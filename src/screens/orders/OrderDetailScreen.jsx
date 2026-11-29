@@ -7,12 +7,14 @@ import {
   Card,
   Row,
   Pill,
+  Button,
   SectionTitle,
   LoadingState,
   ErrorState,
   uiStyles,
 } from '../../components/account/ui';
 import {formatMoney, formatDate} from '../../utils/format';
+import {ACCOUNT_SCREENS} from '../../navigation/navigationRef';
 import {colors} from '../../theme/colors';
 import {spacing} from '../../theme/spacing';
 import {paymentStatusInfo} from './orderLabels';
@@ -27,7 +29,7 @@ const addressLines = a =>
     a?.gstin ? `GSTIN ${a.gstin}` : null,
   ].filter(Boolean);
 
-export default function OrderDetailScreen({route}) {
+export default function OrderDetailScreen({route, navigation}) {
   const orderId = route.params?.orderId;
   const {data: order, error, isLoading, isFetching, refetch} = useGetOrderQuery(orderId, {
     skip: !orderId,
@@ -109,6 +111,18 @@ export default function OrderDetailScreen({route}) {
           </Card>
         </>
       )}
+
+      <Button
+        title="Need help with this order?"
+        variant="secondary"
+        onPress={() =>
+          navigation.navigate(ACCOUNT_SCREENS.SUPPORT_NEW, {
+            topic: 'payments',
+            subject: `Order ${order.name}`,
+            link: {type: 'order', id: order.id},
+          })
+        }
+      />
     </ScrollView>
   );
 }

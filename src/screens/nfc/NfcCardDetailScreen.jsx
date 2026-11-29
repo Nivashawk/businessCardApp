@@ -274,6 +274,20 @@ export default function NfcCardDetailScreen({route, navigation}) {
       {card.state !== 'blocked' && (
         <Button title="Report lost" variant="secondary" onPress={reportLost} loading={blocking} />
       )}
+      <Button
+        title="Get help with this card"
+        variant="secondary"
+        onPress={() =>
+          navigation.navigate(ACCOUNT, {
+            screen: ACCOUNT_SCREENS.SUPPORT_NEW,
+            params: {
+              topic: 'nfc',
+              subject: `Card ${card.serial}`,
+              link: {type: 'nfc_card', id: card.id},
+            },
+          })
+        }
+      />
     </ScrollView>
   );
 }

@@ -3,33 +3,14 @@
 // render the PDF (`pdf_unavailable`) or the file can't be written.
 // `pdf_url` carries a private access key: never log it.
 import {useState} from 'react';
-import {Platform, Share} from 'react-native';
-import RNFS from 'react-native-fs';
 import Toast from 'react-native-toast-message';
 
 import {useGetInvoicePdfMutation} from '../../api/thumpsApi';
 import {openInBrowser} from '../../utils/openWebsite';
+import {saveBase64File, safeFileName} from '../../utils/saveFile';
 
-const safeName = (filename, invoice) =>
-  (filename || `${invoice?.number || 'invoice'}.pdf`).replace(/[^\w.-]+/g, '_');
-
-const writePdf = async (name, base64) => {
-  if (Platform.OS === 'android') {
-    // Apps may add files to Downloads without a permission on Android 11+.
-    const path = `${RNFS.DownloadDirectoryPath}/${name}`;
-    await RNFS.writeFile(path, base64, 'base64');
-    try {
-      await RNFS.scanFile(path);
-    } catch (e) {
-      // only affects whether it shows up in the Files app at once
-    }
-    return {saved: true};
-  }
-  const path = `${RNFS.DocumentDirectoryPath}/${name}`;
-  await RNFS.writeFile(path, base64, 'base64');
-  await Share.share({url: `file://${path}`, title: name});
-  return {saved: false};
-};
+const invoiceName = (filename, invoice) =>
+  filename || `${invoice?.number || 'invoice'}.pdf`;
 
 export default function useInvoiceDownload() {
   const [getPdf] = useGetInvoicePdfMutation();
@@ -45,8 +26,8 @@ export default function useInvoiceDownload() {
       if (!data?.content_base64) {
         throw new Error('pdf_unavailable');
       }
-      const name = safeName(data.filename, invoice);
-      const {saved} = await writePdf(name, data.content_base64);
+      const name = safeFileName(invoiceName(data.filename, invoice));
+      const {saved} = await saveBase64File(name, data.content_base64);
       if (saved) {
         Toast.show({type: 'success', text1: 'Invoice saved', text2: `Downloads/${name}`});
       }

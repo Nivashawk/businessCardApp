@@ -37,7 +37,7 @@ const HISTORY_PAGE_SIZE = 50;
 export const thumpsApi = createApi({
   reducerPath: 'thumpsApi',
   baseQuery: rpcBaseQuery,
-  tagTypes: ['Subscription', 'Orders', 'Invoices', 'Profile', 'Points', 'Withdrawals', 'NfcCards', 'Businesses', 'Notifications', 'Event'],
+  tagTypes: ['Subscription', 'Orders', 'Invoices', 'Profile', 'Points', 'Withdrawals', 'NfcCards', 'Businesses', 'Notifications', 'Event', 'Tickets'],
   endpoints: build => ({
     // 2.8 Plans
     getPlans: build.query({
@@ -177,7 +177,7 @@ export const thumpsApi = createApi({
     requestWithdrawal: build.mutation({
       query: params => ({path: ENDPOINTS.POINTS_WITHDRAW, params}),
       transformResponse: ({data, message}) => ({withdrawal: data, message}),
-      invalidatesTags: ['Points', 'Withdrawals', 'NfcCards', 'Businesses', 'Notifications', 'Event'],
+      invalidatesTags: ['Points', 'Withdrawals', 'NfcCards', 'Businesses', 'Notifications', 'Event', 'Tickets'],
     }),
 
     // 2.11 NFC cards
@@ -361,6 +361,69 @@ export const thumpsApi = createApi({
       transformResponse: ({data}) => (Array.isArray(data) ? data : []),
     }),
 
+    // 2.14 Support tickets
+    getSupportTopics: build.query({
+      query: () => ({path: ENDPOINTS.SUPPORT_TOPICS}),
+      transformResponse: ({data}) => ({
+        topics: data?.topics || [],
+        links: data?.links || {},
+        replyHours: data?.reply_hours ?? null,
+      }),
+    }),
+    // status: open (default) | resolved | all
+    getTickets: build.query({
+      query: (status = 'open') => ({
+        path: ENDPOINTS.SUPPORT_TICKETS,
+        params: {status, limit: 100},
+      }),
+      transformResponse: ({data}) => ({
+        tickets: data?.tickets || [],
+        total: data?.total ?? 0,
+        counts: data?.counts || {open: 0, resolved: 0, all: 0},
+      }),
+      providesTags: [{type: 'Tickets', id: 'LIST'}],
+    }),
+    getTicket: build.query({
+      query: ticketId => ({path: ENDPOINTS.SUPPORT_TICKET, params: {ticket_id: ticketId}}),
+      transformResponse: ({data}) => data,
+      providesTags: (r, e, id) => [{type: 'Tickets', id}],
+    }),
+    // {topic, subject, description, mobile?, files?, link?}
+    createTicket: build.mutation({
+      query: params => ({path: ENDPOINTS.SUPPORT_TICKET_CREATE, params}),
+      transformResponse: ({data, message}) => ({ticket: data, message}),
+      onQueryStarted: (arg, api) => storeTicket(api),
+      invalidatesTags: [{type: 'Tickets', id: 'LIST'}],
+    }),
+    replyTicket: build.mutation({
+      query: ({ticketId, message, files}) => ({
+        path: ENDPOINTS.SUPPORT_TICKET_REPLY,
+        params: {ticket_id: ticketId, message, ...(files?.length ? {files} : {})},
+      }),
+      transformResponse: ({data, message}) => ({ticket: data, message}),
+      onQueryStarted: (arg, api) => storeTicket(api),
+      invalidatesTags: [{type: 'Tickets', id: 'LIST'}],
+    }),
+    solveTicket: build.mutation({
+      query: ticketId => ({path: ENDPOINTS.SUPPORT_TICKET_SOLVE, params: {ticket_id: ticketId}}),
+      transformResponse: ({data, message}) => ({ticket: data, message}),
+      onQueryStarted: (arg, api) => storeTicket(api),
+      invalidatesTags: [{type: 'Tickets', id: 'LIST'}],
+    }),
+    reopenTicket: build.mutation({
+      query: ticketId => ({path: ENDPOINTS.SUPPORT_TICKET_REOPEN, params: {ticket_id: ticketId}}),
+      transformResponse: ({data, message}) => ({ticket: data, message}),
+      onQueryStarted: (arg, api) => storeTicket(api),
+      invalidatesTags: [{type: 'Tickets', id: 'LIST'}],
+    }),
+    getTicketAttachment: build.mutation({
+      query: ({ticketId, attachmentId}) => ({
+        path: ENDPOINTS.SUPPORT_ATTACHMENT,
+        params: {ticket_id: ticketId, attachment_id: attachmentId},
+      }),
+      transformResponse: ({data}) => data,
+    }),
+
     // {id_token} from Firebase, or {test_code, mobile} on test databases
     verifyMobile: build.mutation({
       query: params => ({path: ENDPOINTS.PROFILE_MOBILE_VERIFY, params}),
@@ -375,6 +438,18 @@ export const thumpsApi = createApi({
     }),
   }),
 });
+
+// Ticket routes answer with the whole ticket: keep it for the ticket screen.
+async function storeTicket({dispatch, queryFulfilled}) {
+  try {
+    const {data} = await queryFulfilled;
+    if (data?.ticket?.id) {
+      dispatch(thumpsApi.util.upsertQueryData('getTicket', data.ticket.id, data.ticket));
+    }
+  } catch (e) {
+    // the screen shows the error
+  }
+}
 
 // Both profile routes answer with the new completion object: keep it.
 async function storeCompletion({dispatch, queryFulfilled}) {
@@ -431,6 +506,14 @@ export const {
   useAddEventFilesMutation,
   useRemoveEventFilesMutation,
   useGetReceivedSharesQuery,
+  useGetSupportTopicsQuery,
+  useGetTicketsQuery,
+  useGetTicketQuery,
+  useCreateTicketMutation,
+  useReplyTicketMutation,
+  useSolveTicketMutation,
+  useReopenTicketMutation,
+  useGetTicketAttachmentMutation,
 } = thumpsApi;
 
 export {PAGE_SIZE};

@@ -18,11 +18,9 @@ import Toast from 'react-native-toast-message';
 import {
   useGetProfileCompletionQuery,
   useVerifyMobileMutation,
-  useGetWebLoginLinkMutation,
 } from '../../api/thumpsApi';
 import PhoneInputBox from '../../components/inputs/phoneNumberInput';
 import {Card, Button, Banner, uiStyles} from '../../components/account/ui';
-import {openInBrowser} from '../../utils/openWebsite';
 import {ACCOUNT, ACCOUNT_SCREENS} from '../../navigation/navigationRef';
 import {
   sendCode,
@@ -46,7 +44,6 @@ const CODE_LENGTH = 6;
 export default function VerifyMobileScreen({navigation, route}) {
   const {data: completion} = useGetProfileCompletionQuery();
   const [verifyMobile] = useVerifyMobileMutation();
-  const [getWebLink] = useGetWebLoginLinkMutation();
 
   const providerReady = isPhoneAuthAvailable();
   const testAllowed = isTestVerificationAllowed();
@@ -89,15 +86,14 @@ export default function VerifyMobileScreen({navigation, route}) {
     signOutPhoneAuth();
   }, []);
 
-  const openSupport = async () => {
-    try {
-      // TODO(M7): open the in-app support ticket form instead.
-      const data = await getWebLink({next: '/my/tickets'}).unwrap();
-      await openInBrowser(data?.url);
-    } catch (e) {
-      Toast.show({type: 'error', text1: 'Support', text2: e?.message});
-    }
-  };
+  const openSupport = () =>
+    navigation.navigate(ACCOUNT, {
+      screen: ACCOUNT_SCREENS.SUPPORT_NEW,
+      params: {
+        topic: 'account',
+        subject: `Mobile number ${e164} is already verified on another account`,
+      },
+    });
 
   const backToPhone = message => {
     setStep('phone');
