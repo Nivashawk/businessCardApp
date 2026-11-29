@@ -16,7 +16,7 @@ import {
 } from 'react-native';
 import {typography} from '../../theme/typography';
 import SmallButton from '../../components/buttons/smallButton';
-import {useOTPVerification} from '../../hooks/auth/useOTPVerification';
+import {useOTPVerification, OTP_MODE} from '../../hooks/auth/useOTPVerification';
 import logo from '../../../assets/logo.png';
 
 const {width, height} = Dimensions.get('window');
@@ -56,7 +56,9 @@ const OTPVerificationScreen = () => {
     handleResendOTP,
     handleWrongePhoneNumber,
     handleVerifyOTP,
+    mode,
   } = useOTPVerification();
+  const reactivating = mode === OTP_MODE.REACTIVATE;
 
   const shakeAnimation = useRef(new Animated.Value(0)).current;
   const glowAnimation = useRef(new Animated.Value(0)).current;
@@ -160,9 +162,13 @@ const OTPVerificationScreen = () => {
                 </View>
               </View>
 
-              <Text style={styles.cardTitle}>Check Your Email ✨</Text>
+              <Text style={styles.cardTitle}>
+                {reactivating ? 'Reactivate your account' : 'Check Your Email ✨'}
+              </Text>
               <Text style={styles.cardSubtitle}>
-                We've sent a 6-digit verification code to your email address
+                {reactivating
+                  ? 'Enter the new 6-digit code we sent to your email to switch your account back on'
+                  : "We've sent a 6-digit verification code to your email address"}
               </Text>
             </View>
 
@@ -229,7 +235,13 @@ const OTPVerificationScreen = () => {
             {/* Verify Button */}
             <View style={styles.buttonSection}>
               <SmallButton
-                title={isVerifying ? 'Verifying...' : 'Verify Code'}
+                title={
+                  isVerifying
+                    ? 'Verifying...'
+                    : reactivating
+                    ? 'Reactivate account'
+                    : 'Verify Code'
+                }
                 onPress={handleVerifyOTP}
                 style={[
                   styles.verifyButton,
